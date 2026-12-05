@@ -1,0 +1,17 @@
+.venv/
+.venv-build/
+__pycache__/
+*.pyc
+data/records/
+
+# 복원 지점 — 프로젝트 전체 사본이라 git 에 넣지 않습니다
+_restore_points/
+
+# 만들어서 생기는 파일 — GitHub Releases 에 따로 올립니다
+#   agent/HUFS-Test-Agent.exe       : build_agent_exe.bat 로 다시 만들 수 있음
+#   deploy/*.tar.gz                 : deploy/make_bundle.ps1 로 다시 만들 수 있음
+agent/HUFS-Test-Agent.exe
+deploy/*.tar.gz
+
+# 발표 자료 — 시스템 코드가 아니고 파일이 커서 넣지 않습니다
+presentation/

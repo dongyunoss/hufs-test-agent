@@ -1,0 +1,920 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>감독관 화면 — HUFS Test Agent</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7.5' fill='%23357d89'/%3E%3Cpath d='M8 5.2h9.4l3.6 3.6V25a1.6 1.6 0 0 1-1.6 1.6H8A1.6 1.6 0 0 1 6.4 25V6.8A1.6 1.6 0 0 1 8 5.2z' fill='%23fff'/%3E%3Cpath d='M17.4 5.2v3.6H21z' fill='%23bcdde2'/%3E%3Ccircle cx='10.4' cy='10.6' r='1.5' fill='none' stroke='%23357d89' stroke-width='1.2'/%3E%3Ccircle cx='10.4' cy='15.4' r='1.9' fill='%23357d89'/%3E%3Ccircle cx='10.4' cy='20.2' r='1.5' fill='none' stroke='%23357d89' stroke-width='1.2'/%3E%3Cpath d='M13.6 10.6h4.4M13.6 15.4h4.4M13.6 20.2h2.4' fill='none' stroke='%23357d89' stroke-width='1.8' stroke-linecap='round'/%3E%3Cg transform='translate(14.6 23.6) rotate(-45)'%3E%3Cpath d='M-1.2 0 4.4-3.8H16.2V3.8H4.4z' fill='%23357d89' stroke='%23357d89' stroke-linejoin='round'/%3E%3Crect x='10.8' y='-2.6' width='4.2' height='5.2' rx='1.2' fill='%23fff'/%3E%3Crect x='4.2' y='-2.6' width='7.8' height='5.2' fill='%23ffb547'/%3E%3Cpath d='M13.1-2.6v5.2' stroke='%23357d89' stroke-width='.9'/%3E%3Cpath d='M0 0 4.4-2.6v5.2z' fill='%23f6dcae' stroke='%23f6dcae' stroke-width='.4' stroke-linejoin='round'/%3E%3Cpath d='M0 0 1.76-1.04v2.08z' fill='%231d4f58'/%3E%3C/g%3E%3C/svg%3E">
+<link rel="stylesheet" href="assets/app.css">
+<style>
+/* e-Class 모양: 청록 제목 막대 상자, 게시판형 표, 회색 버튼 */
+body { background: #f3f3f3; }
+.bar-title { font-weight: bold; color: var(--text-strong); font-size: 15px; letter-spacing: -.5px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 32vw; }
+.timer { display: inline-flex; align-items: center; gap: 8px; min-height: 38px; padding: 0 12px; border: 1px solid var(--line); border-radius: var(--r); background: #fafafa;
+  font-size: 24px; font-weight: bold; color: var(--text-strong); white-space: nowrap; }
+.timer::before { content: "남은 시간"; font-size: var(--fs-xs); font-weight: bold; color: var(--text-2); }
+.timer.idle::before { content: "시험 시간"; }
+.timer.over::before { content: none; }
+.timer.over { font-size: 18px; color: var(--text-2); }
+.timer.low { color: var(--danger-ink); background: var(--danger-bg); border-color: var(--danger); }
+.timer.low::before { color: var(--danger-ink); }
+#actions { flex-wrap: wrap; gap: 6px; }
+#actions .sep { width: 1px; height: 24px; margin: 0 4px; background: var(--line); }
+.grid { max-width: 1480px; margin: 0 auto; padding: 14px 20px 40px; display: grid; gap: 14px 16px; grid-template-columns: minmax(0, 1fr) 380px; align-items: start; }
+/* 위쪽 숫자 줄: 한 판에 네 칸 (이름 위, 숫자 아래). '확인 필요'가 있으면 그 칸 이름이 빨간 꼬리표가 되고,
+   누르면 자리별 현황에서 확인할 자리만 남기고 나머지를 흐리게 한다 */
+.stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); background: #fff; border: 1px solid var(--line); border-radius: var(--r); overflow: hidden; }
+.stat { display: grid; align-content: start; gap: 3px; min-width: 0; margin: 0; padding: 10px 16px 11px; border: 0; border-left: 1px solid var(--line-soft); border-radius: 0;
+  background: #fff; font: inherit; color: var(--text-2); text-align: left; }
+.stat:first-child { border-left: 0; }
+.stat > span { justify-self: start; font-size: var(--fs-sm); font-weight: bold; line-height: 22px; letter-spacing: -.3px; color: var(--text-2); }
+.stat .n { display: flex; align-items: baseline; gap: 5px; min-width: 0; }
+.stat b { font-size: 30px; line-height: 1.1; color: var(--text-strong); font-variant-numeric: tabular-nums; }
+.stat small { font-size: var(--fs-md); font-weight: bold; color: var(--text-3); white-space: nowrap; }
+button.stat { cursor: default; }
+#sAttHint { display: none; margin-left: auto; font-size: var(--fs-xs); color: var(--danger-ink); text-decoration: underline; text-underline-offset: 3px; }
+.stat.hot { cursor: pointer; transition: background-color var(--ease), box-shadow var(--ease); }
+.stat.hot > span { padding: 0 8px; border-radius: var(--r-sm); background: var(--danger-fill); color: #fff; }
+.stat.hot b { color: var(--danger-ink); }
+.stat.hot #sAttHint { display: inline; }
+.stat.hot:hover { background: #fff8f8; }
+.stat.on { box-shadow: inset 0 0 0 2px var(--danger); }
+.stat:focus-visible { outline: 2px solid var(--focus); outline-offset: -3px; }
+.seats.only-need .seat2:not(.need) { opacity: .3; }
+.seats.only-need .seat2:not(.need):hover, .seats.only-need .seat2:not(.need):focus-visible { opacity: .75; }
+.setup { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 18px; }
+.setup .k { font-weight: bold; color: var(--text-strong); margin-bottom: 4px; letter-spacing: -.3px; }
+.url { font-family: var(--mono); font-size: 16px; font-weight: bold; color: var(--site-ink); word-break: break-all; }
+
+table { width: 100%; border-collapse: collapse; }
+#rows tr { cursor: pointer; }
+#rows tr:hover td { background: #f2f8f9; }
+#rows tr.att td { background: var(--danger-bg); }
+#rows tr.att td:first-child { box-shadow: inset 4px 0 0 var(--danger); }
+.pbar { width: 54px; height: 6px; background: #e3e3e3; overflow: hidden; display: inline-block; vertical-align: middle; margin-right: 6px; border-radius: 3px; }
+.pbar i { display: block; height: 100%; background: var(--site); }
+
+/* 자리별 현황: 좌석표. 칸마다 카드 제목 막대와 같은 머리 막대(자리 번호 · 상태)를 두고,
+   평소에는 옅은 회색 — 문제가 있는 자리만 막대가 채워진 색이 되어 멀리서도 그 칸만 눈에 띈다.
+   막대 색: 화면 이탈 주황 · 금지 프로그램 빨강 · 잠김 진한 빨강 · 접속 끊김 회색 · 제출 옅은 청록.
+   '확인 필요'·'근처에 의심 기기'는 칸 테두리를 빨갛게 두 겹으로 (빨간 점·빗금·왼쪽 띠는 쓰지 않는다) */
+.seats { display: grid; grid-template-columns: repeat(auto-fill, minmax(148px, 1fr)); gap: 8px; }
+.seat2, .legend b { --hd: #f0f0f0; --hd-ink: var(--text-2); }
+.seat2 { --edge: var(--line); position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto auto auto 1fr; min-height: 88px;
+  border: 1px solid var(--edge); border-radius: var(--r-sm); background: #fff; cursor: pointer; overflow: hidden;
+  transition: border-color var(--ease), box-shadow var(--ease); }
+.seat2:hover { box-shadow: 0 2px 8px rgba(0, 0, 0, .13); }
+.seat2:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.seat2 .sc, .seat2 .ss { background: var(--hd); color: var(--hd-ink); font-size: var(--fs-xs); font-weight: bold; line-height: 25px; white-space: nowrap; }
+.seat2 .sc { padding: 0 6px 0 9px; font-family: var(--mono); font-size: var(--fs-sm); color: var(--sc-ink, var(--text-strong)); }
+.seat2 .ss { padding: 0 9px 0 0; text-align: right; overflow: hidden; text-overflow: ellipsis; letter-spacing: -.3px; }
+.seat2 .nm, .seat2 .mt, .seat2 .dv { grid-column: 1 / -1; padding: 0 9px; }
+.seat2 .nm { padding-top: 6px; font-weight: bold; color: var(--text-strong); font-size: 16px; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.seat2 .mt { padding-bottom: 8px; font-size: var(--fs-xs); color: var(--text-3); line-height: 1.45; font-variant-numeric: tabular-nums; }
+.seat2 .mt b { color: var(--danger-ink); }
+.seat2 .dv { align-self: end; margin: 0 9px; padding: 4px 0 7px; border-top: 1px solid var(--danger-line); font-size: var(--fs-xs); font-weight: bold; color: var(--danger-ink); line-height: 1.4; }
+.seat2.ok   { --hd-ink: var(--ok-ink); }
+.seat2.wait { --hd-ink: var(--text-3); }
+.seat2.away { --hd: var(--warn-ink); --hd-ink: #fff; --sc-ink: #fff; --edge: var(--warn-ink); }
+.seat2.prog { --hd: var(--danger-fill); --hd-ink: #fff; --sc-ink: #fff; --edge: var(--danger-fill); }
+.seat2.lock { --hd: #8e2a2c; --hd-ink: #fff; --sc-ink: #fff; --edge: #8e2a2c; }
+.seat2.off  { --hd: #767676; --hd-ink: #fff; --sc-ink: #fff; --edge: #9a9a9a; background: #f6f6f6; }
+.seat2.off .nm, .seat2.wait .nm { color: var(--text-2); }
+.seat2.done { --hd: var(--site-soft); --hd-ink: var(--site-ink); --sc-ink: var(--site-ink); --edge: var(--site-line); }
+.seat2.att, .seat2.near { --edge: var(--danger); box-shadow: 0 0 0 1px var(--danger); }
+.seat2.att:hover, .seat2.near:hover { box-shadow: 0 0 0 1px var(--danger), 0 2px 8px rgba(0, 0, 0, .13); }
+/* 범례 = 칸 머리 막대와 같은 꼬리표 + 인원 */
+.legend { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line-soft); }
+.legend b { display: inline-flex; align-items: center; gap: 6px; padding: 0 8px; border-radius: var(--r-sm); background: var(--hd); color: var(--hd-ink); font-size: var(--fs-xs); line-height: 24px; letter-spacing: -.3px; }
+.legend b .num { min-width: 1ch; color: inherit; font-size: var(--fs-sm); font-variant-numeric: tabular-nums; }
+.legend b.zero { opacity: .45; }
+.legend [data-k="ok"] { --hd-ink: var(--ok-ink); }
+.legend [data-k="wait"] { --hd-ink: var(--text-3); }
+.legend [data-k="away"] { --hd: var(--warn-ink); --hd-ink: #fff; }
+.legend [data-k="prog"] { --hd: var(--danger-fill); --hd-ink: #fff; }
+.legend [data-k="lock"] { --hd: #8e2a2c; --hd-ink: #fff; }
+.legend [data-k="off"] { --hd: #767676; --hd-ink: #fff; }
+.legend [data-k="done"] { --hd: var(--site-soft); --hd-ink: var(--site-ink); }
+.legend [data-k="att"] { --hd: #fff; --hd-ink: var(--danger-ink); box-shadow: inset 0 0 0 2px var(--danger); }
+
+/* 시험장 신호 */
+/* 시험장 신호: 실제 순서대로 ① 빈 교실 기준선 → ② 착석 기준선 → ③ 감시, 세 칸에 각자 잰 결과를 적는다 */
+.sig-steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.step { position: relative; display: grid; align-content: start; gap: 1px; min-width: 0; min-height: 66px; margin: 0; padding: 7px 9px 8px; text-align: left; font: inherit;
+  color: var(--text-2); background: #fff; border: 1px solid var(--line); border-radius: var(--r-sm); cursor: pointer; transition: border-color var(--ease), box-shadow var(--ease); }
+.step:hover:not(:disabled) { border-color: var(--site); box-shadow: 0 2px 6px rgba(0, 0, 0, .1); }
+.step:active:not(:disabled) { transform: translateY(1px); }
+.step:disabled { cursor: default; }
+.step .k { display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; background: #e9e9e9; color: var(--text-2); font-size: 11px; font-weight: bold; }
+.step .t { font-size: var(--fs-sm); font-weight: bold; color: var(--text-strong); line-height: 1.35; letter-spacing: -.3px; }
+.step .s { font-size: 11px; line-height: 1.4; color: var(--text-3); font-variant-numeric: tabular-nums; }
+.step.done .k { background: var(--site-soft); color: var(--site-ink); }
+.step.done .s { color: var(--site-ink); }
+.step.now { border-color: var(--site); box-shadow: inset 0 0 0 1px var(--site); }
+.step.now .k { background: var(--site-fill); color: #fff; }
+.step.now .s { color: var(--site-ink); font-weight: bold; }
+.step.now:hover { box-shadow: inset 0 0 0 1px var(--site); }
+.sig-tools { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+#sigLine { flex: 1 1 140px; margin: 0; font-size: var(--fs-xs); color: var(--text-3); line-height: 1.5; }
+.sig-help { font-size: var(--fs-xs); color: var(--text-2); line-height: 1.6; border-top: 1px solid var(--line-soft); padding-top: 8px; }
+.sig-help summary { cursor: pointer; font-weight: bold; color: var(--site-ink); width: fit-content; }
+.sig-help summary:hover { text-decoration: underline; text-underline-offset: 3px; }
+.sig-desc { margin: 6px 0 0; }
+.err-line { color: var(--danger-ink); font-weight: bold; font-size: var(--fs-xs); }
+/* 의심 신호 카드: 자리 칸과 같은 머리 막대(종류 · 상태). 머무는 신호만 빨간 막대, 첫 줄은 '어느 자리 근처' */
+.sig-list { display: grid; gap: 8px; }
+.sig { --hd: #f0f0f0; --hd-ink: var(--text-2); --edge: var(--line); border: 1px solid var(--edge); border-radius: var(--r-sm); background: #fff; overflow: hidden; line-height: 1.55; }
+.sig .sh { display: flex; align-items: center; gap: 8px; min-height: 28px; padding: 0 10px; background: var(--hd); color: var(--hd-ink); font-size: var(--fs-xs); font-weight: bold; }
+.sig .sh b { font-size: var(--fs-sm); color: inherit; letter-spacing: -.3px; }
+.sig .sh span { margin-left: auto; white-space: nowrap; letter-spacing: -.3px; }
+.sig .sb { display: grid; gap: 3px; padding: 8px 10px 9px; }
+.sig .lv { font-size: var(--fs-sm); color: var(--text-strong); }
+.sig .lv b { font-size: var(--fs-sm); }
+.sig .foot { display: flex; align-items: flex-end; gap: 10px; }
+.sig .foot .small { flex: 1; min-width: 0; }
+.sig .foot .btn { flex: none; }
+.sig.stay { --hd: var(--danger-fill); --hd-ink: #fff; --edge: var(--danger-fill); }
+.sig.off { --hd: #767676; --hd-ink: #fff; --edge: #9a9a9a; background: #f6f6f6; color: var(--text-2); }
+.bars { display: inline-flex; align-items: flex-end; gap: 2px; height: 12px; margin-right: 5px; vertical-align: -1px; }
+.bars i { width: 3px; border-radius: 1px; background: #d0d0d0; } .bars i:nth-child(1) { height: 5px; } .bars i:nth-child(2) { height: 8px; } .bars i:nth-child(3) { height: 12px; }
+.bars[data-n="1"] i:nth-child(-n+1), .bars[data-n="2"] i:nth-child(-n+2), .bars[data-n="3"] i { background: var(--text-2); }
+.sig.stay .bars[data-n="1"] i:nth-child(-n+1), .sig.stay .bars[data-n="2"] i:nth-child(-n+2), .sig.stay .bars[data-n="3"] i { background: var(--danger); }
+.sig-h { margin: 6px 0 0; font-size: var(--fs-xs); font-weight: bold; color: var(--text-2); letter-spacing: -.2px; }
+.sig-h:first-child { margin-top: 0; }
+/* 자리 위치 찾기: 학생 PC 들이 잰 세기로 '어느 자리 근처' */
+.sig .where { font-size: var(--fs-md); font-weight: bold; color: var(--text-strong); line-height: 1.45; }
+.sig .where .muted { display: block; font-size: var(--fs-xs); font-weight: normal; color: var(--text-2); }
+.sig .where.muted { font-size: var(--fs-sm); font-weight: normal; color: var(--text-2); }
+.seatbtn { font: inherit; font-weight: bold; color: var(--danger-ink); background: none; border: 0; padding: 0; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+.seatbtn:hover { color: var(--danger); }
+
+/* 실시간 기록: 주의(주황)·경고(빨강)를 색과 글자로 구분 */
+.feed { display: grid; gap: 0; max-height: 420px; overflow-y: auto; border-top: 1px solid var(--line-soft); }
+.ev { display: grid; grid-template-columns: 58px 1fr; gap: 8px; padding: 6px 8px 6px 9px; border-bottom: 1px dashed #ddd; line-height: 1.55; }
+.ev time { color: var(--text-3); font-size: var(--fs-xs); padding-top: 1px; }
+.ev.warn { background: var(--warn-bg); }
+.ev.alert { background: var(--danger-bg); }
+.ev.warn > div::before, .ev.alert > div::before { display: inline-block; margin-right: 6px; padding: 0 6px; border-radius: 2px; font-size: 11px; font-weight: bold; line-height: 18px; vertical-align: 1px; color: #fff; }
+.ev.warn > div::before { content: "주의"; background: var(--warn-ink); }
+.ev.alert > div::before { content: "경고"; background: var(--danger-fill); }
+.ev .src { font-size: var(--fs-xs); font-weight: bold; color: var(--site-ink); margin-right: 5px; }
+#memoForm { gap: 6px; }
+#memoSeat { width: 76px; flex: none; }
+
+.seg { display: inline-flex; border: 1px solid #fff; border-radius: var(--r-sm); overflow: hidden; }
+.seg button { border: 0; background: transparent; min-height: 28px; padding: 3px 11px; font-size: var(--fs-xs); cursor: pointer; color: #fff; font-weight: bold; }
+.seg button:hover { background: rgba(255, 255, 255, .16); }
+.seg button.on { background: #fff; color: var(--site-ink); }
+.seg button:focus-visible { outline: 2px solid #fff; outline-offset: -4px; }
+.form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 14px; }
+.rule-cat { font-weight: bold; color: var(--site-ink); margin: 14px 0 6px; padding-bottom: 4px; border-bottom: 1px solid var(--line-soft); }
+.rule-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 14px; }
+.rule { display: flex; gap: 8px; align-items: flex-start; padding: 4px 6px; border-radius: var(--r-sm); cursor: pointer; }
+.rule:hover { background: #f2f8f9; }
+.rule input { margin-top: 3px; width: 16px; height: 16px; flex: none; accent-color: var(--site-fill); }
+.kv { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 14px 0; }
+.kv div { border: 1px solid var(--line); border-radius: var(--r-sm); padding: 8px 12px; background: #fafafa; }
+.kv span { color: var(--text-2); display: block; font-weight: bold; letter-spacing: -.3px; font-size: var(--fs-xs); }
+.kv b { font-size: 16px; }
+.modal h3 { font-size: 15px; color: var(--text-strong); margin: 18px 0 8px; padding-left: 9px; border-left: 4px solid var(--site); line-height: 1.25; }
+.modal-head .row h2 { margin: 0; }
+.modal-head .muted { margin-top: 2px; }
+
+/* 문항 편집 */
+.setup .q-line { grid-column: 1 / -1; padding-top: 12px; border-top: 1px solid var(--line-soft); }
+.q-card { border: 1px solid var(--line); border-radius: 4px; padding: 12px 14px 14px; background: #fafafa; margin-bottom: 10px; }
+.q-card:focus-within { border-color: var(--site-line); background: #f7fbfb; }
+.q-card.bad { border-color: var(--danger); box-shadow: 0 0 0 2px var(--danger-bg); }
+.q-head { margin-bottom: 8px; }
+.q-no { display: inline-grid; place-items: center; min-width: 28px; height: 28px; padding: 0 6px; background: var(--site-fill); color: #fff; border-radius: 3px; font-size: var(--fs-md); }
+.q-head select.input { width: auto; }
+.q-pts { font-weight: bold; color: var(--text-2); gap: 5px; }
+.q-pts .input { width: 68px; }
+.q-text { min-height: 60px; }
+.q-choices { display: grid; gap: 6px; margin-top: 8px; }
+.q-choice { display: flex; align-items: center; gap: 8px; }
+.q-choice input[data-f="ans"] { accent-color: var(--ok); width: 18px; height: 18px; flex: none; cursor: pointer; }
+.q-choice .num { min-width: 22px; font-weight: bold; color: var(--text-2); }
+.q-choice:has(input[data-f="ans"]:checked) .input { border-color: var(--ok-line); background: var(--ok-bg); }
+.q-card .field { margin-top: 8px; }
+.q-card p.small { margin-top: 6px; }
+.q-foot { position: sticky; bottom: calc(var(--my) * -1); z-index: 2; display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin: 14px calc(var(--mx) * -1) calc(var(--my) * -1); padding: 12px var(--mx) 14px; background: #fff; border-top: 1px solid var(--line); }
+.q-foot .btn:not(.sm) { min-width: 72px; }
+/* 넓은 화면: 오른쪽(신호·기록)은 따로 스크롤되며 늘 보이게 — 학생이 많아 왼쪽이 길어져도 경고를 놓치지 않는다 */
+@media (min-width: 1041px) {
+  .grid > aside { position: sticky; top: 70px; max-height: calc(100vh - 82px); overflow-y: auto; overscroll-behavior: contain; padding-right: 2px; scrollbar-width: thin; }
+}
+@media (max-width: 1180px) { .grid { grid-template-columns: minmax(0, 1fr) 340px; } }
+@media (max-width: 1040px) { .grid { grid-template-columns: minmax(0, 1fr); } .feed { max-height: 360px; } }
+@media (max-width: 700px) {
+  .topbar { position: static; }
+  .bar-title { display: none; }
+  .timer { font-size: 20px; }
+  #actions { width: 100%; }
+  #actions .btn { flex: 1 1 auto; }
+  #actions .sep { display: none; }
+  .grid { padding: 12px 10px 30px; }
+  .stats { grid-template-columns: 1fr 1fr; }
+  .stat:nth-child(3) { border-left: 0; } .stat:nth-child(n+3) { border-top: 1px solid var(--line-soft); }
+  .stat b { font-size: 24px; }
+  .setup, .form-grid, .rule-grid { grid-template-columns: 1fr; }
+  .kv { grid-template-columns: 1fr 1fr; }
+  .seats { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); }
+  #listView table { min-width: 640px; }
+  .q-head .spacer { flex-basis: 100%; height: 0; }
+}
+@media (pointer: coarse), (max-width: 700px) { .seg button { min-height: 40px; padding: 6px 14px; font-size: var(--fs-sm); } }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <a class="wordmark" href="/"><i></i><span><span class="pre">HUFS</span> Test Agent</span></a>
+  <span class="bar-title" id="barTitle">감독관 화면</span>
+  <span class="chip" id="status">연결 중</span>
+  <span class="spacer"></span>
+  <span class="timer num" id="timer">--:--</span>
+  <div class="row" id="actions"></div>
+</header>
+
+<main class="grid">
+  <div class="stack" style="gap:20px">
+    <div class="stats">
+      <div class="stat"><span>입장</span><div class="n"><b class="num" id="sJoined">0</b></div></div>
+      <div class="stat"><span>시험 중</span><div class="n"><b class="num" id="sExam">0</b><small class="num" id="sExamOf"></small></div></div>
+      <div class="stat"><span>제출</span><div class="n"><b class="num" id="sDone">0</b><small class="num" id="sDoneOf"></small></div></div>
+      <button type="button" class="stat" id="sAttBox" aria-pressed="false" disabled><span>확인 필요</span><div class="n"><b class="num" id="sAtt">0</b><small id="sAttHint">그 자리만 보기</small></div></button>
+    </div>
+
+    <section class="card" id="setupCard" hidden>
+      <div class="card-h"><h2>시험 준비</h2><span class="spacer"></span><span class="small muted" id="condLine"></span></div>
+      <div class="card-b setup">
+        <div><div class="k">학생 접속 주소</div><div class="url" id="joinUrl"></div><p class="small muted" id="joinNote" style="margin-top:4px"></p></div>
+        <div><div class="k">학생 PC에서 도우미 프로그램 실행</div>
+          <p id="agentExeNote" style="margin-bottom:6px" hidden>학생 접속 주소에서 <b>[프로그램 내려받기 (.exe)]</b>를 눌러 받은 파일을 실행합니다. Python이 없어도 되고, 주소를 넣지 않아도 이 서버로 연결됩니다. Python으로 실행하려면:</p>
+          <div class="code" id="agentCmd"></div>
+          <p class="small muted" style="margin-top:4px">연결을 기다리는 도우미 프로그램 <b id="agentsWaiting">0</b>개</p></div>
+        <div class="row wrap q-line"><div class="k" style="margin:0">시험 문항</div><span id="qLine"></span><span class="spacer"></span>
+          <button class="btn sm" id="qOpen" type="button">문항 편집</button></div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-h"><h2>자리별 현황</h2><span class="small">칸을 누르면 답안과 기록을 봅니다</span><span class="spacer"></span>
+        <div class="seg" id="viewToggle"><button data-v="grid" class="on" aria-pressed="true">격자</button><button data-v="list" aria-pressed="false">목록</button></div></div>
+      <div style="padding:12px 15px 14px">
+        <div class="seats" id="seatGrid" aria-label="자리별 현황"></div>
+        <div id="listView" hidden style="overflow-x:auto">
+          <table class="list">
+            <thead><tr><th>자리</th><th class="left">학생</th><th>상태</th><th>화면 이탈</th><th>도우미 프로그램</th><th>금지 프로그램</th><th>답안</th><th></th></tr></thead>
+            <tbody id="rows"></tbody>
+          </table>
+        </div>
+        <div class="empty" id="noRows">아직 입장한 학생이 없습니다.</div>
+        <div class="legend" id="legend" aria-label="상태별 인원">
+          <b data-k="ok">시험 중 <span class="num"></span></b>
+          <b data-k="wait">대기 <span class="num"></span></b>
+          <b data-k="prog">금지 프로그램 <span class="num"></span></b>
+          <b data-k="lock">잠김 <span class="num"></span></b>
+          <b data-k="off">접속 끊김 <span class="num"></span></b>
+          <b data-k="done">제출 <span class="num"></span></b>
+          <b data-k="att">확인 필요 <span class="num"></span></b>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <aside class="stack" style="gap:20px">
+    <section class="card">
+      <div class="card-h"><h2>시험장 신호</h2><span class="chip" id="sigMode">꺼짐</span></div>
+      <div class="card-b stack" style="gap:10px">
+        <div class="sig-steps" role="group" aria-label="신호 듣기 순서">
+          <button type="button" class="step" id="bBase" title="학생이 들어오기 전, 빈 교실의 신호를 60초 동안 기록합니다."><span class="k">1</span><span class="t">빈 교실 기준선</span><span class="s">입장 전 60초</span></button>
+          <button type="button" class="step" id="bSeat" title="학생이 모두 앉은 지금의 신호를 기록합니다. 시험을 시작하면 자동으로 잽니다."><span class="k">2</span><span class="t">착석 기준선</span><span class="s">시작 때 자동</span></button>
+          <button type="button" class="step" id="bWatch" title="머무는 의심 신호를 계속 찾습니다."><span class="k">3</span><span class="t">감시</span><span class="s">꺼짐</span></button>
+        </div>
+        <div class="sig-tools"><p class="num" id="sigLine"></p><button class="btn sm ghost" id="bFake" hidden>시연용 가짜 신호</button><button class="btn sm ghost" id="bStop">멈춤</button></div>
+        <p class="err-line" id="sigErr" role="alert" hidden></p>
+        <div class="sig-list" id="sigList"></div>
+        <details class="sig-help"><summary>무엇을 어떻게 듣나요</summary><p class="sig-desc">블루투스의 AI 글라스 제조사 번호, 켜져 있는 무선 이어폰, 새로 켜진 휴대폰 핫스팟을 찾습니다. 지나가는 신호는 거르고, 머무는 신호만 알립니다. 시험을 시작하면 그때의 신호를 한 번 더 기록해, 시험 중에 새로 켜진 기기를 따로 표시합니다. 시험 중에는 학생 PC의 도우미 프로그램이 그 기기의 신호 세기를 재서, 어느 자리 근처인지 함께 보여 줍니다.</p></details>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-h"><h2>실시간 기록</h2><span class="spacer"></span>
+        <div class="seg" id="filter"><button data-f="all" class="on" aria-pressed="true">전체</button><button data-f="imp" aria-pressed="false">주의·경고</button></div></div>
+      <div class="card-b stack">
+        <div class="feed" id="feed"></div>
+        <form class="row" id="memoForm">
+          <input class="input" id="memoSeat" placeholder="자리" aria-label="메모할 자리">
+          <input class="input" id="memoText" placeholder="감독관 메모 (예: B-12 안경 확인 → 일반 안경)" aria-label="감독관 메모">
+          <button class="btn">기록</button>
+        </form>
+      </div>
+    </section>
+  </aside>
+</main>
+
+<!-- 시험 설정 -->
+<div class="modal-back" id="setModal" hidden>
+  <div class="modal wide" role="dialog" aria-modal="true" aria-labelledby="setTitle">
+    <div class="modal-head"><h2 id="setTitle">시험 설정</h2>
+    <p class="muted small" id="setNote"></p></div>
+    <div class="form-grid" style="margin-top:14px" id="examFields">
+      <label class="field"><span>시험 이름</span><input class="input" id="fTitle"></label>
+      <label class="field"><span>시험 시간 (분)</span><input class="input num" id="fMin" type="number" min="1" max="600"></label>
+      <div class="field"><span>화면 이탈</span><p class="small muted" style="margin:4px 0 0;line-height:1.6">벗어나는 순간 시험 화면이 잠기고, 감독관이 확인하고 풀어 줘야 이어집니다.</p></div>
+      <div class="stack" style="align-content:end;gap:8px">
+        <label class="check"><input type="checkbox" id="fFs"><span>시험 화면을 전체 화면으로 고정</span></label>
+        <label class="check"><input type="checkbox" id="fAgent"><span>도우미 프로그램이 있어야 시험 시작</span></label>
+      </div>
+    </div>
+    <h3>금지 프로그램</h3>
+    <p class="muted small">체크한 프로그램은 시험 전에는 끄도록 안내하고, 시험 중에 켜지면 자동으로 종료합니다. ‘AI 웹사이트 창’은 끄지 않고 알리기만 합니다.</p>
+    <div id="ruleBox"></div>
+    <div class="rule-cat">직접 추가</div>
+    <div class="row wrap">
+      <input class="input" id="newName" placeholder="이름 (예: 한컴오피스)" aria-label="추가할 프로그램 이름" style="max-width:200px">
+      <input class="input" id="newExe" placeholder="실행 파일 이름 (예: hwp.exe, hword.exe)" aria-label="실행 파일 이름" style="max-width:320px">
+      <button class="btn sm" id="addRule" type="button">추가</button>
+    </div>
+    <div class="modal-actions"><button class="btn" id="setCancel">취소</button><button class="btn primary" id="setSave">저장</button></div>
+  </div>
+</div>
+
+<!-- 문항 편집: 시험을 시작하기 전에 문항을 만들고 고친다 (시작한 뒤에는 보기만) -->
+<div class="modal-back" id="qModal" hidden>
+  <div class="modal wide" role="dialog" aria-modal="true" aria-labelledby="qTitle">
+    <div class="modal-head"><h2 id="qTitle">문항 편집</h2>
+    <p class="muted small" id="qNote"></p></div>
+    <div id="qList" style="margin-top:12px"></div>
+    <div class="q-foot">
+      <button class="btn sm" id="qAdd" type="button">+ 문항 추가</button>
+      <span class="small muted num" id="qSum"></span>
+      <span class="spacer"></span>
+      <button class="btn" id="qCancel" type="button">취소</button>
+      <button class="btn primary" id="qSave" type="button">저장</button>
+    </div>
+  </div>
+</div>
+
+<!-- 학생 자세히 -->
+<div class="modal-back" id="stuModal" hidden><div class="modal wide" id="stuBody" role="dialog" aria-modal="true" aria-label="학생 자세히"></div></div>
+
+<!-- 감독관 코드 -->
+<div class="modal-back" id="keyModal" hidden>
+  <form class="modal" id="keyForm">
+    <h2>감독관 코드</h2>
+    <p class="muted">감독 서버를 실행한 창에 나온 코드를 입력하세요. (클라우드에 올린 서버는 설치할 때 나온 코드)</p>
+    <p class="small" id="keyErr" style="color:var(--danger);margin-top:8px" hidden>코드가 맞지 않습니다.</p>
+    <input class="input num" id="keyInput" type="password" autocomplete="off" style="margin-top:14px" autofocus>
+    <div class="modal-actions"><button class="btn primary">확인</button></div>
+  </form>
+</div>
+
+<script src="assets/common.js"></script>
+<script>
+const { $, $$, esc, api, toast, clock, timeOf, secs } = HTA;
+let D = null, skew = 0, seen = 0, filter = "all", rules = [], audio = null, view2 = "grid", onlyNeed = false;
+
+/* ------------------------------------------------------------ 불러오기 */
+async function refresh() {
+  try {
+    D = await api("/api/admin/state");
+    skew = D.exam.serverTime - Date.now();
+    $("#keyModal").hidden = true;
+    render();
+  } catch (e) {
+    if (e.status === 403) { $("#keyErr").hidden = !sessionStorage.getItem("hta-proctor-key"); $("#keyModal").hidden = false; return; }
+    $("#status").textContent = "서버 연결 끊김"; $("#status").className = "chip danger";
+  }
+}
+$("#keyForm").onsubmit = e => { e.preventDefault(); sessionStorage.setItem("hta-proctor-key", $("#keyInput").value.trim()); refresh(); };
+const act = (path, body) => api(path, body).then(refresh).catch(e => toast(e.error, "danger"));
+
+/* ------------------------------------------------------------ 그리기 */
+function render() {
+  const ex = D.exam, st = D.students;
+  $("#barTitle").textContent = ex.title;
+  const [t, c] = { ready: ["준비 중", "info"], running: ["시험 중", "ok"], ended: ["종료", ""] }[ex.status];
+  $("#status").textContent = t; $("#status").className = "chip " + c;
+
+  const b = [`<button class="btn" data-a="questions">${ex.status === "ready" ? "문항 편집" : "문항 보기"}</button>`,
+    `<button class="btn" data-a="settings">시험 설정</button>`];
+  if (ex.status === "ready") b.push(`<span class="sep"></span>`, `<button class="btn primary" data-a="start">시험 시작</button>`);
+  // 다른 컴퓨터에서 연 감독관 화면: 새 탭(보고서)에도 감독관 코드가 따라가게 rel="opener", 내려받기 링크에는 ?key= 를 붙인다
+  const pk = sessionStorage.getItem("hta-proctor-key"), csv = "/api/admin/export.csv" + (pk ? "?key=" + encodeURIComponent(pk) : "");
+  if (ex.status === "running") b.push(`<a class="btn" href="report.html" target="_blank" rel="opener">감독 보고서</a>`, `<span class="sep"></span>`, `<button class="btn" data-a="extend">+5분</button>`, `<button class="btn danger" data-a="end">시험 종료</button>`);
+  if (ex.status === "ended") b.push(`<span class="sep"></span>`, `<a class="btn primary" href="report.html" target="_blank" rel="opener">감독 보고서</a>`, `<a class="btn" href="${esc(csv)}">기록 CSV</a>`, `<button class="btn" data-a="new">새 시험</button>`);
+  const html = b.join("");
+  if ($("#actions").dataset.h !== html) { $("#actions").innerHTML = html; $("#actions").dataset.h = html; }
+
+  const att = st.filter(s => s.attention).length, of = st.length ? `/ ${st.length}` : "";
+  $("#sJoined").textContent = st.length;
+  $("#sExam").textContent = st.filter(s => s.stage === "exam" && !s.submitted).length; $("#sExamOf").textContent = of;
+  $("#sDone").textContent = st.filter(s => s.submitted).length; $("#sDoneOf").textContent = of;
+  $("#sAtt").textContent = att;
+  if (!att) onlyNeed = false;          // 확인할 자리가 없으면 '그 자리만 보기'를 푼다
+  $("#sAttBox").className = "stat" + (att ? " hot" : "") + (onlyNeed ? " on" : "");
+  $("#sAttBox").disabled = !att; $("#sAttBox").setAttribute("aria-pressed", String(onlyNeed));
+  $("#sAttHint").textContent = onlyNeed ? "모두 보기" : "그 자리만 보기";
+  $("#seatGrid").classList.toggle("only-need", onlyNeed);
+
+  $("#setupCard").hidden = ex.status !== "ready";
+  $("#joinUrl").textContent = D.joinUrl;
+  $("#joinNote").textContent = D.cloud ? "클라우드 서버입니다. 학생 PC가 인터넷에 연결돼 있으면 들어올 수 있습니다."
+    : D.localOnly ? "지금은 이 컴퓨터에서만 열립니다 (--host 127.0.0.1). 학생 PC를 받으려면 옵션 없이 실행하세요." : "학생 PC가 이 컴퓨터와 같은 네트워크에 있어야 합니다.";
+  $("#agentCmd").textContent = `python hufs_test_agent.py --server ${D.joinUrl.replace(/\/$/, "")}`;
+  $("#agentExeNote").hidden = !ex.helperExe;
+  $("#agentsWaiting").textContent = D.agentsWaiting;
+  $("#qLine").innerHTML = ex.questionCount ? `<b>${ex.questionCount}</b>문항 · 총 <b>${D.questionPoints}</b>점`
+    : `<span style="color:var(--danger)">문항이 없습니다. [문항 편집]에서 먼저 만들어 주세요.</span>`;
+  $("#condLine").textContent = [`${ex.minutes}분`, `${ex.questionCount}문항`, "화면 이탈 시 바로 잠금",
+    ex.fullscreenRequired ? "전체 화면 고정" : "전체 화면 고정 안 함", ex.agentRequired ? "도우미 프로그램 필수" : "도우미 프로그램 없이"].join(" · ");
+
+  renderSeats(); renderRows(); renderSignals(); renderFeed(); tick();
+  $("#seatGrid").hidden = view2 !== "grid";
+  $("#listView").hidden = view2 !== "list";
+}
+
+const VIEW = {
+  joined: ["입장", ""], check: ["점검 중", "info"], ready: ["준비 완료", "ok"], exam: ["시험 중", "ok"],
+  away: ["화면 밖", "danger"], locked: ["잠김", "danger"], submitted: ["제출", "info"], offline: ["접속 끊김", ""],
+};
+function renderRows() {
+  const ex = D.exam, st = D.students;
+  $("#noRows").hidden = st.length > 0;
+  $("#rows").innerHTML = st.map(s => {
+    let [vt, vc] = VIEW[s.view];
+    if (s.view === "away") vt = `화면 밖 ${secs(s.leavingSec)}`;
+    if (s.view === "offline" && s.stage === "exam") vc = "danger";
+    const leave = s.away ? `<span class="chip plain danger">${s.away}회 · ${secs(s.awaySec)}</span>` : `<span class="faint">—</span>`;
+    const ag = s.agent;
+    const agent = !ex.agentRequired && !ag.paired ? `<span class="faint">—</span>`
+      : ag.online ? `<span class="chip ok">연결됨${ag.dryRun ? " · 연습" : ""}</span>`
+      : ag.paired ? `<span class="chip danger">끊김</span>` : `<span class="chip">미연결</span>`;
+    const prog = ag.matches.length ? `<span class="chip plain danger">실행 중: ${esc(ag.matches.join(", "))}</span>`
+      : s.programs ? `<span class="chip plain warn">차단 ${s.programs}건</span>` : `<span class="faint">—</span>`;
+    const pct = ex.questionCount ? Math.round(s.answered / ex.questionCount * 100) : 0;
+    const btn = s.submitted ? "" : s.locked ? `<button class="btn primary sm" data-unlock="${esc(s.sid)}">잠금 해제</button>`
+      : s.stage === "exam" ? `<button class="btn ghost sm" data-lock="${esc(s.sid)}">잠금</button>` : "";
+    return `<tr data-sid="${esc(s.sid)}" class="${s.attention ? "att" : ""}">
+      <td class="num">${esc(s.seat || "—")}</td>
+      <td class="left"><b>${esc(s.name)}</b> <span class="muted num small">${esc(s.no)}</span></td>
+      <td><span class="chip ${vc}">${esc(vt)}</span></td>
+      <td>${leave}</td><td>${agent}</td><td>${prog}</td>
+      <td class="num"><span class="pbar"><i style="width:${pct}%"></i></span>${s.answered}/${ex.questionCount}</td>
+      <td style="text-align:right">${btn}</td></tr>`;
+  }).join("");
+}
+
+function seatCls(s) {
+  if (s.submitted) return ["제출", "done"];
+  if (s.locked) return ["잠김", "lock"];
+  if (s.agent && s.agent.matches.length) return ["금지 프로그램", "prog"];
+  if (s.view === "away") return ["화면 이탈", "away"];
+  if (s.view === "offline") return ["접속 끊김", "off"];
+  if (s.stage === "exam") return ["시험 중", "ok"];
+  return [(VIEW[s.view] || ["대기", ""])[0], "wait"];
+}
+function renderSeats() {
+  const st = D.students.slice().sort((a, b) =>
+    (a.seat || "~").localeCompare(b.seat || "~", "ko", { numeric: true }) || a.name.localeCompare(b.name, "ko"));
+  const count = { att: 0 };
+  const focused = document.activeElement && document.activeElement.closest && document.activeElement.closest(".seat2");   // 1.5초마다 다시 그려도 키보드 위치를 잃지 않게
+  const focusSid = focused ? focused.dataset.sid : "";
+  const ex = D.exam;
+  $("#seatGrid").innerHTML = st.map(s => {
+    const [label, cls] = seatCls(s);
+    const att = s.attention && !["prog", "lock", "away", "off"].includes(cls);
+    count[cls] = (count[cls] || 0) + 1; if (s.attention) count.att++;
+    // 머무는 의심 기기가 이 자리 근처로 나옴 (학생 PC 신호 세기 비교. '?' = 옆자리와 차이가 작음)
+    const near = (s.near || []).map(n => n.kindKo.replace(" 의심", "") + (n.sure ? "" : "?") + (n.demo ? "(시연)" : ""));
+    const dv = near.length ? `근처에 ${[...new Set(near)].join("·")}` : "";
+    // 이름 아래 한 줄: 상태에 맞는 사실만 (무엇을 켰는지·얼마나 벗어나 있는지·답안 몇 개)
+    const matches = (s.agent && s.agent.matches) || [];
+    const facts = cls === "prog" ? [matches.length ? `${matches.join(", ")} 실행 중` : ""]
+      : cls === "away" ? [`화면 밖 ${secs(s.leavingSec || 0)}`, s.away ? `이탈 ${s.away}회` : ""]
+      : cls === "lock" ? [s.leavingSec != null ? `화면 밖 ${secs(s.leavingSec)}` : "", s.away ? `이탈 ${s.away}회` : ""]
+      : [s.stage === "exam" || s.submitted ? `답 ${s.answered}/${ex.questionCount}` : "", s.away ? `이탈 ${s.away}회` : ""];
+    const extra = facts.filter(Boolean).join(" · ");
+    const flag = att && !dv ? "확인 필요" : "";
+    return `<div class="seat2 ${cls}${att ? " att" : ""}${dv ? " near" : ""}${s.attention ? " need" : ""}" data-sid="${esc(s.sid)}" title="${esc(s.name)} ${esc(s.no)}" tabindex="0" role="button" aria-label="${esc([s.seat || "자리 미지정", s.name, label, extra, flag, dv].filter(Boolean).join(" "))}">
+      <div class="sc">${esc(s.seat || "자리 미지정")}</div><div class="ss">${esc(label)}</div>
+      <div class="nm">${esc(s.name)}</div>
+      <div class="mt">${esc(extra)}${flag ? `${extra ? " · " : ""}<b>${flag}</b>` : ""}</div>
+      ${dv ? `<div class="dv">${esc(dv)}</div>` : ""}
+    </div>`;
+  }).join("");
+  if (focusSid) { const c = $(`.seat2[data-sid="${CSS.escape(focusSid)}"]`); if (c) c.focus(); }
+  // 상태별 인원 (범례 옆 숫자)
+  $$("#legend [data-k]").forEach(el => { const n = count[el.dataset.k] || 0; el.querySelector(".num").textContent = n; el.classList.toggle("zero", !n); });
+}
+
+function renderSignals() {
+  const g = D.signals, L = g.last || {};
+  const [mt, mc] = { off: ["꺼짐", ""], baseline: ["기준선 측정 중", "warn"], seated: ["착석 기준선 측정 중", "warn"], watch: ["감시 중", "ok"] }[g.mode];
+  $("#sigMode").className = "chip " + mc; $("#sigMode").dataset.t = mt;
+  // 클라우드 서버: 신호는 교실 노트북의 station.py 가 듣는다 (g.station). 연결이 없으면 버튼을 잠근다
+  const noStn = !!g.station && !g.station.online;
+  $("#bBase").disabled = noStn || g.mode === "baseline"; $("#bSeat").disabled = noStn || g.mode !== "watch";
+  $("#bWatch").disabled = noStn || g.mode === "watch"; $("#bStop").disabled = noStn || g.mode === "off";
+  $("#bFake").hidden = !g.demo; $("#bFake").disabled = noStn;
+  // 세 단계 칸: 무엇을 하는 단계인지 + 잰 결과 (재는 중이면 남은 초)
+  const left = end => Math.max(0, Math.ceil((end - Date.now() - skew) / 1000));
+  const step = (el, sub, state) => {
+    const s = el.querySelector(".s"); if (s.textContent !== sub) s.textContent = sub;
+    el.classList.toggle("now", state === "now"); el.classList.toggle("done", state === "done");
+  };
+  const B = g.baseline, S = g.seated;
+  step($("#bBase"), g.mode === "baseline" ? `재는 중 ${left(g.baselineEnd)}초` : B.at ? `기기 ${B.ble + B.wifi}개 기록` : "입장 전 60초",
+    g.mode === "baseline" ? "now" : B.at ? "done" : "");
+  step($("#bSeat"), g.mode === "seated" ? `재는 중 ${left(g.seatedEnd)}초` : S ? `기기 ${S.wifi + S.phoneBle + S.bleSuspects}개 기록` : "시작 때 자동",
+    g.mode === "seated" ? "now" : S ? "done" : "");
+  step($("#bWatch"), g.mode === "watch" ? "감시 중" : g.mode === "off" ? "꺼짐" : "기준선 뒤 자동", g.mode === "watch" ? "now" : "");
+  $("#bBase").title = "학생이 들어오기 전, 빈 교실의 신호를 60초 동안 기록합니다." + (B.at ? `
+기록: 블루투스 ${B.ble} · 와이파이 ${B.wifi} · 휴대폰류 ${B.phoneBle}` : "");
+  $("#bSeat").title = "학생이 모두 앉은 지금의 신호를 기록합니다. 시험을 시작하면 자동으로 잽니다." + (S ? `
+기록: 와이파이 ${S.wifi} · 휴대폰류 ${S.phoneBle} · 이어폰·글라스 ${S.bleSuspects}` : "");
+  $("#sigLine").textContent = [g.station && g.station.online ? `교실 노트북 ${g.station.host || ""} 연결됨` : "",
+    L.at ? `방금 잡힌 신호: 블루투스 ${L.ble} · 와이파이 ${L.wifi}` : g.mode === "off" ? "듣지 않는 중" : ""].filter(Boolean).join(" · ");
+  const errs = [g.errors.ble, g.errors.wifi].filter(Boolean);
+  if (noStn) errs.push(`교실 노트북에서 실행: python server/station.py --server ${location.origin}`);
+  $("#sigErr").hidden = !errs.length; $("#sigErr").innerHTML = errs.map(esc).join("<br>");
+  // 어느 자리 근처인지 (시험 중 학생 PC 도우미들이 잰 세기 비교). 자리 이름을 누르면 그 학생 창이 열린다
+  const seatBtn = x => `<button class="seatbtn" type="button" data-student="${esc(x.sid)}">${esc(x.seat || "자리 미지정")} · ${esc(x.name)}</button>`;
+  const where = w => {
+    if (!w || !(w.heard || w.listening)) return "";
+    const demo = w.demo ? " (시연)" : "";
+    if (!w.heard) return `<div class="where muted">위치: 학생 PC ${w.listening}대가 듣는 중 — 아직 아무 자리에서도 안 들림</div>`;
+    if (w.sure) return `<div class="where sure">위치: ${seatBtn(w)} 자리 근처${demo}<span class="muted">학생 PC ${w.heard}대가 들음, ${w.margin != null ? `다음 자리보다 ${w.margin}dB 셈` : "다른 PC에서는 안 들림"}</span></div>`;
+    if (w.alt) return `<div class="where">위치: ${seatBtn(w)} 또는 ${seatBtn(w.alt)} 근처${demo}<span class="muted">두 자리 차이가 ${w.margin}dB로 작음 — 두 자리를 확인</span></div>`;
+    return `<div class="where">위치: ${seatBtn(w)} 근처일 수 있음${demo}<span class="muted">들을 수 있는 학생 PC가 1대뿐</span></div>`;
+  };
+  // 카드: 머리 막대(종류 · 상태) → 어느 자리 근처 → 세기 → 자세한 내용 → [확인 후 무시]
+  const bars = n => `<span class="bars" data-n="${n}" aria-hidden="true"><i></i><i></i><i></i></span>`;
+  const card = s => {
+    const stay = s.state === "staying";
+    const head = !s.live ? "지금은 안 잡힘" : stay ? (s.new ? "시험 중 새로 켜짐" : "머무는 중") : `지나가는 중 · ${s.seen}/${s.need}번 잡힘`;
+    return `<div class="sig ${stay ? "stay" : ""} ${s.live ? "" : "off"}">
+      <div class="sh"><b>${esc(s.kindKo)}</b><span>${esc(head)}</span></div>
+      <div class="sb">${s.live ? where(s.where) : ""}
+        <div class="lv">${bars((s.strength ?? 0) + 1)}<b>${esc(s.band || "")}</b><span class="muted"> · 신호 ${esc(s.signal)}${esc(s.unit || "")}</span></div>
+        <div class="foot"><div class="small muted">${esc(s.name || "이름 없음")} · ${esc(s.why)} · 처음 ${timeOf(s.firstSeen - skew)}</div>
+        ${stay ? `<button class="btn ghost sm" data-ignore="${esc(s.addr)}">확인 후 무시</button>` : ""}</div></div></div>`;
+  };
+  const by = k => g.suspects.filter(s => s.state === k);
+  let h = "";
+  if (by("staying").length) h += `<div class="sig-h">머무는 신호 — 확인하세요</div>` + by("staying").map(card).join("");
+  if (by("passing").length) h += `<div class="sig-h">지나가는 신호 — 아직 알리지 않음</div>` + by("passing").map(card).join("");
+  if (by("base").length) h += `<div class="sig-h">기준선에 이미 있던 의심 기기 ${by("base").length}개</div>`;
+  if (by("ignored").length) h += `<div class="sig-h">확인 후 무시한 신호 ${by("ignored").length}개</div>`;
+  $("#sigList").innerHTML = h || `<div class="empty">${g.mode === "off" ? "학생이 들어오기 전에 ① 빈 교실 기준선을 눌러 주세요." : "의심 신호가 없습니다."}</div>`;
+}
+
+function renderFeed() {
+  const items = D.timeline.filter(e => filter === "all" || e.level !== "info").slice(-200).reverse();
+  $("#feed").innerHTML = items.map(e => `<div class="ev ${e.level}"><time class="num">${e.time}</time>
+    <div><span class="src">${esc(e.src)}</span>${e.who ? `<b>${esc(e.who)}</b> · ` : ""}${esc(e.text)}</div></div>`).join("") || `<div class="empty">기록이 없습니다.</div>`;
+  const fresh = D.timeline.filter(e => e.level === "alert" && e.t > seen);
+  if (seen && fresh.length) {
+    fresh.slice(-3).forEach(e => toast(`${e.who ? e.who + " · " : ""}${e.text}`, "danger", 8000));
+    beep();
+  }
+  if (D.timeline.length) seen = Math.max(seen || 1, D.timeline[D.timeline.length - 1].t);
+}
+function beep() {
+  try {
+    audio = audio || new AudioContext();
+    const o = audio.createOscillator(), g = audio.createGain();
+    o.frequency.value = 880; g.gain.value = 0.06;
+    o.connect(g).connect(audio.destination); o.start(); o.stop(audio.currentTime + 0.22);
+  } catch (e) {}
+}
+
+function tick() {
+  if (!D) return;
+  const ex = D.exam, el = $("#timer");
+  if (ex.status === "running") { const left = ex.endAt - (Date.now() + skew); el.textContent = clock(left); el.classList.toggle("low", left < 5 * 60_000); }
+  else { el.textContent = ex.status === "ready" ? clock(ex.minutes * 60_000) : "종료"; el.classList.remove("low"); }
+  el.classList.toggle("idle", ex.status === "ready"); el.classList.toggle("over", ex.status === "ended");
+  const g = D.signals, m = $("#sigMode");
+  const end = g.mode === "baseline" ? g.baselineEnd : g.mode === "seated" ? g.seatedEnd : 0;
+  m.textContent = end ? `${m.dataset.t} ${Math.max(0, Math.ceil((end - Date.now() - skew) / 1000))}초` : m.dataset.t;
+}
+
+/* ------------------------------------------------------------ 조작 */
+$("#actions").onclick = e => {
+  const a = e.target.dataset.a;
+  if (!a) return;
+  if (a === "settings") return openSettings();
+  if (a === "questions") return openQuestions();
+  if (a === "start" && !confirm(`‘${D.exam.title}’ 시험을 ${D.exam.minutes}분으로 시작할까요?`)) return;
+  if (a === "end" && !confirm("시험을 끝낼까요? 학생 화면은 자동으로 제출됩니다.")) return;
+  if (a === "new" && !confirm("새 시험을 준비할까요? 지금 기록은 저장되고 화면에서 사라집니다.")) return;
+  act("/api/admin/exam", { action: a, minutes: 5 });
+};
+$("#rows").onclick = e => {
+  const u = e.target.dataset.unlock, l = e.target.dataset.lock;
+  if (u) return act("/api/admin/student", { sid: u, action: "unlock" });
+  if (l) return act("/api/admin/student", { sid: l, action: "lock" });
+  const tr = e.target.closest("tr");
+  if (tr) openStudent(tr.dataset.sid);
+};
+$("#seatGrid").onclick = e => { const c = e.target.closest(".seat2"); if (c) openStudent(c.dataset.sid); };
+$("#seatGrid").onkeydown = e => { const c = e.target.closest(".seat2"); if (c && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); openStudent(c.dataset.sid); } };
+$("#viewToggle").onclick = e => {
+  const v = e.target.dataset.v; if (!v) return;
+  view2 = v;
+  $$("#viewToggle button").forEach(b => { b.classList.toggle("on", b.dataset.v === v); b.setAttribute("aria-pressed", b.dataset.v === v); });
+  $("#seatGrid").hidden = v !== "grid";
+  $("#listView").hidden = v !== "list";
+};
+const scan = (action, extra) => act("/api/admin/scanner", { action, ...(extra || {}) });
+$("#sAttBox").onclick = () => { onlyNeed = !onlyNeed; render(); };
+$("#bBase").onclick = () => scan("baseline", { seconds: 60 });
+$("#bSeat").onclick = () => scan("seated", { seconds: 60 });
+$("#bWatch").onclick = () => scan("watch");
+$("#bStop").onclick = () => scan("stop");
+$("#bFake").onclick = () => scan("fake");
+$("#sigList").onclick = e => {
+  const a = e.target.dataset.ignore; if (a) scan("ignore", { addr: a });
+  const b = e.target.closest("[data-student]"); if (b) openStudent(b.dataset.student);   // 의심 기기 근처 자리 → 그 학생 창
+};
+$("#filter").onclick = e => {
+  const f = e.target.dataset.f; if (!f) return;
+  filter = f; $$("#filter button").forEach(b => { b.classList.toggle("on", b.dataset.f === f); b.setAttribute("aria-pressed", b.dataset.f === f); }); renderFeed();
+};
+$("#memoForm").onsubmit = e => {
+  e.preventDefault();
+  if (!$("#memoText").value.trim()) return;
+  act("/api/admin/memo", { seat: $("#memoSeat").value, text: $("#memoText").value });
+  $("#memoText").value = "";
+};
+
+/* ---- 시험 설정 */
+async function openSettings() {
+  const ex = D.exam, ready = ex.status === "ready";
+  $("#fTitle").value = ex.title; $("#fMin").value = ex.minutes;
+  $("#fFs").checked = ex.fullscreenRequired; $("#fAgent").checked = ex.agentRequired;
+  $$("#examFields input").forEach(i => i.disabled = !ready);
+  $("#setNote").textContent = ready ? "시험을 시작하기 전까지 바꿀 수 있습니다." : "시험이 시작된 뒤에는 금지 프로그램 목록만 바꿀 수 있습니다.";
+  try { rules = (await api("/api/admin/forbidden")).rules; } catch (e) { return toast(e.error, "danger"); }
+  renderRules();
+  $("#setModal").hidden = false;
+}
+function renderRules() {
+  const cats = [...new Set(rules.map(r => r.category))];
+  $("#ruleBox").innerHTML = cats.map(c => `<div class="rule-cat">${esc(c)}</div><div class="rule-grid">` +
+    rules.map((r, i) => r.category !== c ? "" : `<label class="rule"><input type="checkbox" data-i="${i}" ${r.enabled ? "checked" : ""}>
+      <span>${esc(r.name)} <span class="small faint">${esc((r.exe.length ? r.exe : r.window).join(", "))}</span></span></label>`).join("") + `</div>`).join("");
+}
+$("#ruleBox").onchange = e => { const i = e.target.dataset.i; if (i !== undefined) rules[i].enabled = e.target.checked; };
+$("#addRule").onclick = () => {
+  const name = $("#newName").value.trim(), exe = $("#newExe").value.split(",").map(s => s.trim().toLowerCase()).filter(Boolean);
+  if (!name || !exe.length) return toast("이름과 실행 파일 이름을 넣어 주세요.");
+  rules.push({ id: "custom-" + Date.now().toString(36), name, category: "직접 추가", exe, product: [], window: [], enabled: true });
+  $("#newName").value = $("#newExe").value = "";
+  renderRules();
+};
+$("#setCancel").onclick = () => { $("#setModal").hidden = true; };
+$("#setSave").onclick = async () => {
+  try {
+    if (D.exam.status === "ready") await api("/api/admin/exam", { action: "settings", title: $("#fTitle").value, minutes: +$("#fMin").value || 30,
+      fullscreenRequired: $("#fFs").checked, agentRequired: $("#fAgent").checked });
+    await api("/api/admin/forbidden", { rules });
+    $("#setModal").hidden = true;
+    toast("저장했습니다", "ok", 2500);
+    refresh();
+  } catch (e) { toast(e.error, "danger"); }
+};
+
+/* ---- 문항 편집: 시험 시작 전에 문항을 만들고 고친다. 저장하면 서버의 data/exam.json 에 들어가고 이 시험에 바로 반영된다 */
+const QTYPE = { radio: "객관식 · 하나 고르기", checkbox: "객관식 · 여러 개 고르기", text: "단답형", textarea: "서술형" };
+let Q = [], qEdit = false, qDirty = false;
+const isChoice = q => q.type === "radio" || q.type === "checkbox";
+const picks = q => String(q.answer || "").trim().split(/\s+/).filter(Boolean);
+const qPts = q => Math.max(0, parseInt(q.points, 10) || 0);
+
+async function openQuestions() {
+  let r;
+  try { r = await api("/api/admin/questions"); } catch (e) { return toast(e.error, "danger"); }
+  qEdit = r.editable; qDirty = false;
+  Q = r.questions.map(q => ({ type: QTYPE[q.type] ? q.type : "textarea", points: +q.points || 1, text: String(q.text || ""),
+    choices: (q.choices || []).map(String), answer: String(q.answer || "") }));
+  $("#qTitle").textContent = qEdit ? "문항 편집" : "문항 보기";
+  $("#qNote").textContent = qEdit ? "시험을 시작하기 전까지 바꿀 수 있습니다. [저장]을 누르면 이 시험에 바로 반영됩니다."
+    : r.status === "running" ? "시험이 시작된 뒤에는 문항을 바꿀 수 없습니다." : "끝난 시험의 문항입니다. 고치려면 [새 시험]을 먼저 눌러 주세요.";
+  $("#qAdd").hidden = $("#qSave").hidden = !qEdit;
+  $("#qCancel").textContent = qEdit ? "취소" : "닫기";
+  renderQ();
+  $("#qModal").hidden = false;
+}
+function renderQ() {
+  const dis = qEdit ? "" : "disabled";
+  $("#qList").innerHTML = Q.map((q, i) => {
+    const pk = picks(q);
+    let body;
+    if (isChoice(q)) {
+      body = `<div class="q-choices">` + q.choices.map((c, j) => `<div class="q-choice">
+          <input type="${q.type}" name="qa${i}" data-f="ans" data-j="${j}" title="정답으로 표시" ${pk.includes(String(j + 1)) ? "checked" : ""} ${dis}>
+          <span class="num">${j + 1})</span>
+          <input class="input" data-f="choice" data-j="${j}" value="${esc(c)}" placeholder="보기 ${j + 1}" maxlength="300" ${dis}>
+          ${qEdit && q.choices.length > 2 ? `<button class="btn ghost sm" type="button" data-a="delChoice" data-j="${j}" title="이 보기 지우기">×</button>` : ""}
+        </div>`).join("")
+        + (qEdit && q.choices.length < 10 ? `<div><button class="btn sm" type="button" data-a="addChoice">+ 보기 추가</button></div>` : "") + `</div>`
+        + (qEdit ? `<p class="small muted">${q.type === "radio" ? "정답인 보기의 동그라미를 누르세요 (한 번 더 누르면 지워집니다)." : "정답인 보기를 모두 체크하세요."} 정답을 표시하지 않은 문항은 자동 채점하지 않습니다.</p>` : "");
+    } else if (q.type === "text") {
+      body = `<label class="field"><span>정답 <span class="faint" style="font-weight:400">띄어쓰기는 무시하고 비교합니다. 비워 두면 직접 채점합니다.</span></span>
+          <input class="input" data-f="answer" value="${esc(q.answer)}" maxlength="200" ${dis}></label>`;
+    } else {
+      body = `<p class="small muted">서술형은 자동 채점하지 않습니다. 자리별 현황에서 학생을 눌러 답안을 직접 확인합니다.</p>`;
+    }
+    return `<div class="q-card" data-i="${i}">
+      <div class="row wrap q-head"><b class="q-no num">${i + 1}</b>
+        <select class="input" data-f="type" title="문항 유형" ${dis}>${Object.entries(QTYPE).map(([k, v]) => `<option value="${k}" ${k === q.type ? "selected" : ""}>${v}</option>`).join("")}</select>
+        <label class="row q-pts">배점 <input class="input num" type="number" min="1" max="100" data-f="points" value="${esc(q.points)}" ${dis}> 점</label>
+        <span class="spacer"></span>
+        ${qEdit ? `<button class="btn ghost sm" type="button" data-a="up" title="위로" ${i ? "" : "disabled"}>▲</button>
+          <button class="btn ghost sm" type="button" data-a="down" title="아래로" ${i < Q.length - 1 ? "" : "disabled"}>▼</button>
+          <button class="btn danger sm" type="button" data-a="del">삭제</button>` : ""}
+      </div>
+      <textarea class="input q-text" data-f="text" placeholder="문제를 입력하세요" maxlength="2000" ${dis}>${esc(q.text)}</textarea>
+      ${body}</div>`;
+  }).join("") || `<div class="empty">문항이 없습니다. [+ 문항 추가]를 눌러 만들어 주세요.</div>`;
+  qSum();
+}
+function qSum() {
+  const total = Q.reduce((s, q) => s + qPts(q), 0);
+  const auto = Q.reduce((s, q) => s + (q.type !== "textarea" && String(q.answer).trim() ? qPts(q) : 0), 0);
+  $("#qSum").textContent = `${Q.length}문항 · 총 ${total}점 (자동 채점 ${auto}점)`;
+}
+function setType(q, type) {
+  const was = isChoice(q);
+  q.type = type;
+  if (isChoice(q)) {
+    if (!was) q.answer = "";                                  // 글로 쓴 정답은 보기 번호가 아니므로 지운다
+    if (q.choices.length < 2) while (q.choices.length < 4) q.choices.push("");
+    if (type === "radio") q.answer = picks(q).slice(0, 1).join(" ");
+  } else if (was || type === "textarea") q.answer = "";
+}
+const qIndex = el => { const c = el.closest(".q-card"); return c ? +c.dataset.i : -1; };
+const qMark = i => { const c = $(`.q-card[data-i="${i}"]`); if (c) { c.classList.add("bad"); c.scrollIntoView({ block: "center" }); } };
+$("#qList").addEventListener("input", e => {
+  const t = e.target, f = t.dataset.f, q = Q[qIndex(t)];
+  if (!q || !qEdit) return;
+  if (f === "text") q.text = t.value;
+  else if (f === "points") q.points = t.value;               // 숫자인지는 저장할 때 본다
+  else if (f === "choice") q.choices[+t.dataset.j] = t.value;
+  else if (f === "answer") q.answer = t.value;
+  else return;
+  qDirty = true; qSum();
+  t.closest(".q-card").classList.remove("bad");
+});
+$("#qList").addEventListener("change", e => {
+  const t = e.target, f = t.dataset.f, i = qIndex(t), q = Q[i];
+  if (!q || !qEdit) return;
+  if (f === "type") { setType(q, t.value); qDirty = true; renderQ(); }
+  else if (f === "ans") {
+    q.answer = $$(`.q-card[data-i="${i}"] [data-f="ans"]:checked`).map(x => +x.dataset.j + 1).join(" ");
+    qDirty = true; qSum();
+    t.closest(".q-card").classList.remove("bad");
+  }
+});
+$("#qList").addEventListener("click", e => {
+  const t = e.target, i = qIndex(t), q = Q[i];
+  if (!q || !qEdit) return;
+  if (t.dataset.f === "ans" && t.type === "radio" && picks(q)[0] === String(+t.dataset.j + 1)) {   // 표시한 정답을 한 번 더 누르면 지운다
+    t.checked = false; q.answer = ""; qDirty = true; qSum(); return;
+  }
+  const a = t.dataset.a;
+  if (!a) return;
+  if (a === "up" && i > 0) [Q[i - 1], Q[i]] = [Q[i], Q[i - 1]];
+  else if (a === "down" && i < Q.length - 1) [Q[i + 1], Q[i]] = [Q[i], Q[i + 1]];
+  else if (a === "del") {
+    if ((q.text.trim() || q.choices.some(c => c.trim())) && !confirm(`${i + 1}번 문항을 지울까요?`)) return;
+    Q.splice(i, 1);
+  } else if (a === "addChoice" && q.choices.length < 10) q.choices.push("");
+  else if (a === "delChoice" && q.choices.length > 2) {
+    const j = +t.dataset.j;
+    q.choices.splice(j, 1);                                  // 뒤 보기의 번호가 하나씩 당겨지므로 정답 표시도 같이 옮긴다
+    q.answer = picks(q).map(Number).filter(n => n !== j + 1).map(n => n > j + 1 ? n - 1 : n).join(" ");
+  } else return;
+  qDirty = true; renderQ();
+  if (a === "addChoice") { const ins = $$(`.q-card[data-i="${i}"] [data-f="choice"]`); ins[ins.length - 1].focus(); }
+  if (a === "up" || a === "down") { const c = $(`.q-card[data-i="${a === "up" ? i - 1 : i + 1}"]`); if (c) c.scrollIntoView({ block: "nearest" }); }
+});
+$("#qAdd").onclick = () => {
+  const last = Q[Q.length - 1], type = last ? last.type : "radio";
+  Q.push({ type, points: last ? qPts(last) || 2 : 2, text: "", choices: isChoice({ type }) ? ["", "", "", ""] : [], answer: "" });
+  qDirty = true; renderQ();
+  const c = $(`.q-card[data-i="${Q.length - 1}"]`);
+  c.scrollIntoView({ block: "center" }); c.querySelector('[data-f="text"]').focus();
+};
+function qProblem() {                                        // 저장 전에 화면에서 먼저 거른다: [문항 위치, 설명] 또는 null
+  if (!Q.length) return [-1, "문항을 하나 이상 만들어 주세요."];
+  for (let i = 0; i < Q.length; i++) {
+    const q = Q[i], p = Number(q.points);
+    if (!q.text.trim()) return [i, "문제를 입력해 주세요."];
+    if (!Number.isInteger(p) || p < 1 || p > 100) return [i, "배점은 1~100점으로 넣어 주세요."];
+    if (isChoice(q) && q.choices.some(c => !c.trim())) return [i, "내용이 빈 보기가 있습니다. 내용을 넣거나 그 보기를 지워 주세요."];
+  }
+  return null;
+}
+$("#qSave").onclick = async () => {
+  const bad = qProblem();
+  if (bad) { toast((bad[0] >= 0 ? `${bad[0] + 1}번 문항: ` : "") + bad[1], "danger"); return qMark(bad[0]); }
+  const noKey = Q.map((q, i) => q.type !== "textarea" && !String(q.answer).trim() ? i + 1 : 0).filter(Boolean);
+  if (noKey.length && !confirm(`정답을 넣지 않은 문항(${noKey.join(", ")}번)은 자동 채점하지 않습니다. 그대로 저장할까요?`)) return qMark(noKey[0] - 1);
+  $("#qSave").disabled = true;
+  try {
+    const r = await api("/api/admin/questions", { questions: Q.map(q => ({ type: q.type, points: Number(q.points), text: q.text,
+      choices: isChoice(q) ? q.choices : [], answer: q.type === "textarea" ? "" : q.answer })) });
+    qDirty = false;
+    $("#qModal").hidden = true;
+    toast(`문항을 저장했습니다 (${r.count}문항 · 총 ${r.points}점)`, "ok", 3000);
+    refresh();
+  } catch (e) {
+    toast(e.error, "danger");                                // 서버가 "3번 문항: …" 처럼 어디가 문제인지 알려 준다
+    if (e.data && e.data.question) qMark(e.data.question - 1);
+  }
+  $("#qSave").disabled = false;
+};
+$("#qCancel").onclick = () => {
+  if (qEdit && qDirty && !confirm("저장하지 않은 변경이 사라집니다. 닫을까요?")) return;
+  $("#qModal").hidden = true;
+};
+$("#qOpen").onclick = openQuestions;
+
+/* ---- 학생 자세히 */
+async function openStudent(sid) {
+  let s;
+  try { s = await api("/api/admin/student?sid=" + encodeURIComponent(sid)); } catch (e) { return toast(e.error, "danger"); }
+  const ex = D.exam;
+  $("#stuBody").innerHTML = `
+    <div class="row modal-head"><h2 style="margin:0">${esc(s.name)} <span class="muted num" style="font-weight:400;font-size:14px">${esc(s.no)}${s.seat ? " · 자리 " + esc(s.seat) : ""}</span></h2>
+      <span class="spacer"></span><button class="btn" id="stuClose">닫기</button></div>
+    <div class="kv">
+      <div><span>화면 이탈</span><b class="num">${s.away}회 · ${secs(s.awaySec)}</b></div>
+      <div><span>금지 프로그램</span><b class="num">${s.programs}건</b></div>
+      <div><span>안 친 답(붙여넣기)</span><b class="num"${s.bulkInputs ? ' style="color:var(--danger)"' : ''}>${s.bulkInputs}건</b></div>
+      <div><span>시험 중 다른 창</span><b class="num"${s.foregroundSwitches ? ' style="color:var(--danger)"' : ''}>${s.foregroundSwitches}회</b></div>
+      <div><span>도우미 프로그램 끊김</span><b class="num">${s.agentLostCount}회</b></div>
+      <div><span>자동 채점</span><b class="num">${s.max ? `${s.score} / ${s.max}점` : "—"}</b></div>
+    </div>
+    <h3>답안</h3>
+    <table class="list"><thead><tr><th style="width:50px">문항</th><th class="left">학생 답</th><th class="left" style="width:140px">정답</th></tr></thead><tbody>
+      ${s.questions.map(q => `<tr><td class="num">${q.no}</td><td class="left" style="white-space:pre-wrap">${esc(s.answers[q.no] || "") || `<span class="faint">미응답</span>`}</td><td class="left muted">${esc(q.answer || "직접 채점")}</td></tr>`).join("")}
+    </tbody></table>
+    <h3>소명 자료 <span class="muted" style="font-size:12px;font-weight:400">수험자 PC에 저장된 것을 학생이 직접 제출합니다</span></h3>
+    <div id="evBlock"></div>
+    <h3>이 학생의 기록</h3>
+    <div class="feed" style="margin:6px 0 0;max-height:260px">${s.events.slice().reverse().map(e => `<div class="ev ${e.level}"><time class="num">${e.time}</time><div>${esc(e.text)}</div></div>`).join("") || `<div class="empty">기록이 없습니다.</div>`}</div>`;
+  renderEvBlock(s);
+  $("#stuModal").hidden = false;
+  $("#stuClose").onclick = () => { $("#stuModal").hidden = true; };
+}
+
+function renderEvBlock(s) {
+  const ev = s.evidence || { requested: false, declined: false, submitted: [] };
+  const key = sessionStorage.getItem("hta-proctor-key");
+  const ks = key ? "&key=" + encodeURIComponent(key) : "";
+  const LABEL = { typing: "답안 타이핑 이력", screen: "화면 기록" };
+  const dls = (ev.submitted || []).map(k => `<a class="btn sm" href="/api/admin/evidence?sid=${encodeURIComponent(s.sid)}&kind=${k}${ks}">${LABEL[k] || k} 내려받기</a>`).join(" ");
+  let state;
+  if (!ev.requested) state = `<span class="muted">아직 요청하지 않았습니다.</span>`;
+  else if ((ev.submitted || []).length) state = `<span class="chip ok">제출됨</span>`;
+  else if (ev.declined) state = `<span class="chip danger">학생이 제출 거부</span>`;
+  else state = `<span class="chip warn">요청함 — 학생 제출 대기</span>`;
+  $("#evBlock").innerHTML = `
+    <div class="row wrap" style="margin:4px 0 8px">${state}
+      ${ev.requested ? `<button class="btn ghost sm" id="evCancel">요청 취소</button>` : `<button class="btn sm" id="evReq">소명 자료 요청</button>`}
+    </div>
+    ${dls ? `<div class="row wrap">${dls}</div>` : (ev.requested && !ev.declined ? `<div class="muted small">학생이 시험 사이트에서 제출하면 여기에 내려받기가 생깁니다.</div>` : "")}
+    <div class="muted small" style="margin-top:6px">자동 수집이 아니라, 학생이 본인 PC의 자료를 직접 올린 것만 받습니다.</div>`;
+  const req = $("#evReq"), cancel = $("#evCancel");
+  if (req) req.onclick = async () => {
+    const reason = prompt("소명 요청 사유 (선택, 학생에게 보입니다):", "") ;
+    if (reason === null) return;
+    try { await api("/api/admin/evidence", { sid: s.sid, action: "request", reason }); toast("소명 자료를 요청했습니다.", "ok", 3000); openStudent(s.sid); refresh(); }
+    catch (e) { toast(e.error, "danger"); }
+  };
+  if (cancel) cancel.onclick = async () => {
+    try { await api("/api/admin/evidence", { sid: s.sid, action: "cancel" }); toast("요청을 취소했습니다.", "", 2500); openStudent(s.sid); refresh(); }
+    catch (e) { toast(e.error, "danger"); }
+  };
+}
+for (const id of ["setModal", "stuModal"]) $("#" + id).addEventListener("click", e => { if (e.target.id === id) e.target.hidden = true; });
+// Esc 로 창 닫기 (문항 편집은 [취소]와 같게 — 저장하지 않은 변경이 있으면 먼저 묻는다)
+document.addEventListener("keydown", e => {
+  if (e.key !== "Escape") return;
+  if (!$("#stuModal").hidden) $("#stuModal").hidden = true;
+  else if (!$("#setModal").hidden) $("#setModal").hidden = true;
+  else if (!$("#qModal").hidden) $("#qCancel").click();
+});
+
+refresh();
+setInterval(refresh, 1500);
+setInterval(tick, 500);
+</script>
+</body>
+</html>

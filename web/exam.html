@@ -1,0 +1,753 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>시험 — HUFS Test Agent</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7.5' fill='%23357d89'/%3E%3Cpath d='M8 5.2h9.4l3.6 3.6V25a1.6 1.6 0 0 1-1.6 1.6H8A1.6 1.6 0 0 1 6.4 25V6.8A1.6 1.6 0 0 1 8 5.2z' fill='%23fff'/%3E%3Cpath d='M17.4 5.2v3.6H21z' fill='%23bcdde2'/%3E%3Ccircle cx='10.4' cy='10.6' r='1.5' fill='none' stroke='%23357d89' stroke-width='1.2'/%3E%3Ccircle cx='10.4' cy='15.4' r='1.9' fill='%23357d89'/%3E%3Ccircle cx='10.4' cy='20.2' r='1.5' fill='none' stroke='%23357d89' stroke-width='1.2'/%3E%3Cpath d='M13.6 10.6h4.4M13.6 15.4h4.4M13.6 20.2h2.4' fill='none' stroke='%23357d89' stroke-width='1.8' stroke-linecap='round'/%3E%3Cg transform='translate(14.6 23.6) rotate(-45)'%3E%3Cpath d='M-1.2 0 4.4-3.8H16.2V3.8H4.4z' fill='%23357d89' stroke='%23357d89' stroke-linejoin='round'/%3E%3Crect x='10.8' y='-2.6' width='4.2' height='5.2' rx='1.2' fill='%23fff'/%3E%3Crect x='4.2' y='-2.6' width='7.8' height='5.2' fill='%23ffb547'/%3E%3Cpath d='M13.1-2.6v5.2' stroke='%23357d89' stroke-width='.9'/%3E%3Cpath d='M0 0 4.4-2.6v5.2z' fill='%23f6dcae' stroke='%23f6dcae' stroke-width='.4' stroke-linejoin='round'/%3E%3Cpath d='M0 0 1.76-1.04v2.08z' fill='%231d4f58'/%3E%3C/g%3E%3C/svg%3E">
+<link rel="stylesheet" href="assets/app.css">
+<style>
+/* e-Class 응시 화면과 비슷한 모양: 위쪽 제목·남은 시간, 초록/빨강 시간 줄, 왼쪽 답안 목록, 오른쪽 점선 문항 상자 */
+body { background: #fff; color: #000; min-height: 100vh; font-size: var(--fs-sm); }
+#exam-header { height: 50px; display: flex; align-items: center; gap: 8px; background: #fff; }
+#exam-title { min-width: 200px; max-width: 46vw; padding: 0 16px; text-align: center; font-size: 24px; font-weight: bold; color: #000; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.2; letter-spacing: -.5px; }
+#alert_message { margin-left: 4px; font-size: 16px; font-weight: bold; color: var(--ok-ink); white-space: nowrap; }
+.hd-chips { margin-left: auto; display: flex; gap: 6px; padding: 0 4px; }
+.hd-chips .chip { min-height: 28px; padding: 2px 10px; font-size: var(--fs-sm); }
+.remain { display: flex; align-items: center; gap: 8px; height: 38px; margin-right: 10px; padding: 0 14px; border: 1px solid var(--line); border-radius: var(--r); background: #fafafa;
+  font-size: 15px; color: #333; white-space: nowrap; flex: none; transition: background-color var(--ease), border-color var(--ease); }
+#timer { font-size: 23px; font-weight: bold; color: #000; letter-spacing: .5px; }
+.remain.low { border-color: var(--danger); background: var(--danger-bg); color: var(--danger-ink); }
+.remain.low #timer { color: var(--danger-ink); }
+.remain.crit { animation: crit 1s steps(2, jump-none) infinite; }
+@keyframes crit { 50% { background: #fff; } }
+.time-progress-zone { height: 3px; width: 100%; background-color: #339933; }
+.time-progress { height: 3px; background-color: #dd4345; width: 0; }
+
+/* 점검·대기·완료 */
+.col { max-width: 760px; margin: 0 auto; padding: 6px 16px 0; display: grid; gap: 12px; color: var(--text); }
+.col .title-01 { margin-top: 18px; }
+#who { font-size: var(--fs-md); }
+/* 진행 표시: 세 단계 + 준비 완료. 각 상자의 상태(통과·확인 중·조치 필요)를 그대로 따라간다 */
+.stepper { list-style: none; padding: 0; margin: 2px 0 0; display: grid; grid-template-columns: repeat(4, 1fr); counter-reset: st; }
+.stepper li { position: relative; display: flex; align-items: center; gap: 7px; padding: 0 6px 0 0; font-size: var(--fs-sm); font-weight: bold; color: var(--text-3); white-space: nowrap; }
+.stepper li::before { counter-increment: st; content: counter(st); display: grid; place-items: center; width: 24px; height: 24px; flex: none; border-radius: 50%; border: 2px solid #c8c8c8; background: #fff; color: var(--text-3); font-size: 12px; }
+.stepper li::after { content: ""; flex: 1; height: 2px; min-width: 8px; background: #dcdcdc; }
+.stepper li:last-child::after { display: none; }
+#phaseCheck:has(#ckAgent.ok) .stepper .s1, #phaseCheck:has(#ckProg.ok) .stepper .s2, #phaseCheck:has(#ckRules.ok) .stepper .s3, #phaseCheck:has(#readyBtn:not(:disabled)) .stepper .s4 { color: var(--ok-ink); }
+#phaseCheck:has(#ckAgent.ok) .stepper .s1::before, #phaseCheck:has(#ckProg.ok) .stepper .s2::before, #phaseCheck:has(#ckRules.ok) .stepper .s3::before, #phaseCheck:has(#readyBtn:not(:disabled)) .stepper .s4::before { content: "✓"; background: var(--ok); border-color: var(--ok); color: #fff; }
+#phaseCheck:has(#ckAgent.ok) .stepper .s1::after, #phaseCheck:has(#ckProg.ok) .stepper .s2::after, #phaseCheck:has(#ckRules.ok) .stepper .s3::after { background: var(--ok); }
+#phaseCheck:has(#ckAgent.bad) .stepper .s1, #phaseCheck:has(#ckProg.bad) .stepper .s2 { color: var(--danger-ink); }
+#phaseCheck:has(#ckAgent.bad) .stepper .s1::before, #phaseCheck:has(#ckProg.bad) .stepper .s2::before { content: "!"; background: var(--danger-fill); border-color: var(--danger-fill); color: #fff; }
+#phaseCheck:has(#ckAgent.wait) .stepper .s1 { color: var(--site-ink); }
+#phaseCheck:has(#ckAgent.wait) .stepper .s1::before { border-color: var(--site); color: var(--site-ink); }
+
+.ck { padding: 15px 18px 16px; display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 2px 12px; }
+.ck .mark { grid-row: span 2; width: 28px; height: 28px; border-radius: 50%; border: 2px solid #c8c8c8; display: grid; place-items: center; margin-top: 0; color: #fff; font-size: 15px; font-weight: bold; }
+.ck.ok { border-color: var(--ok-line); }
+.ck.ok .mark { background: var(--ok); border-color: var(--ok); }
+.ck.ok .mark::before { content: "✓"; }
+.ck.bad { border-color: var(--danger-line); box-shadow: inset 3px 0 0 var(--danger); }
+.ck.bad .mark { background: var(--danger-fill); border-color: var(--danger-fill); }
+.ck.bad .mark::before { content: "!"; }
+.ck.wait .mark { border-color: #e0e0e0; border-top-color: var(--site); animation: spin 1s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.ck h2 { font-size: 16px; color: var(--text-strong); display: flex; align-items: center; flex-wrap: wrap; gap: 6px; letter-spacing: -.5px; line-height: 28px; }
+/* 상태 글자: 색만으로 구분하지 않게 */
+.ck h2::after { content: "대기"; margin-left: auto; padding: 0 9px; border-radius: var(--r-sm); border: 1px solid #d6d6d6; background: #f3f3f3; color: #5c5c5c; font-size: var(--fs-xs); line-height: 22px; letter-spacing: 0; }
+.ck.wait h2::after { content: "확인 중"; background: var(--info-bg); border-color: var(--site-line); color: var(--site-ink); }
+.ck.ok h2::after { content: "통과"; background: var(--ok-bg); border-color: var(--ok-line); color: var(--ok-ink); }
+.ck.bad h2::after { content: "조치 필요"; background: var(--danger-bg); border-color: var(--danger-line); color: var(--danger-ink); }
+#ckRules:not(.ok) h2::after { content: "동의 필요"; background: var(--warn-bg); border-color: var(--warn-line); color: var(--warn-ink); }
+.ck > p { font-size: var(--fs-md); }
+.ck .body { grid-column: 2; display: grid; gap: 9px; margin-top: 8px; }
+.ck .body:empty { display: none; }
+.prog { display: flex; align-items: center; gap: 10px; padding: 9px 12px; border: 1px solid var(--line); border-left: 3px solid var(--danger); border-radius: var(--r-sm); background: #fff; }
+.prog b { display: block; font-size: var(--fs-md); }
+.prog .muted { font-size: var(--fs-xs); }
+.dl-row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; padding: 10px 12px; border: 1px solid var(--site-line); border-radius: var(--r); background: var(--site-soft); }
+#codeForm { padding-top: 4px; }
+#code { max-width: 170px; font-size: 16px; }
+#code:not(:placeholder-shown) { letter-spacing: 2px; }
+.rules { padding-left: 18px; font-size: var(--fs-md); line-height: 1.65; }
+.rules li { margin: 3px 0; }
+.rules li::marker { color: var(--site); }
+#ckRules .check { margin-top: 4px; padding: 11px 12px; border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--surface-2); font-size: var(--fs-md); }
+#ckRules .check:hover { border-color: var(--site); }
+#ckRules.ok .check { border-color: var(--ok-line); background: var(--ok-bg); }
+.ready-bar { position: sticky; bottom: 0; z-index: 5; margin: 2px -16px 0; padding: 12px 16px 14px; background: #fff; border-top: 1px solid var(--line-soft); box-shadow: 0 -6px 12px -10px rgba(0, 0, 0, .25); }
+#readyBtn { min-height: 48px; font-size: 16px; }
+#readyHint { margin-top: 6px; text-align: center; font-weight: bold; }
+#readyHint:empty { display: none; }
+.center { min-height: calc(100vh - 53px); display: grid; place-items: center; padding: 20px; color: var(--text); }
+.center .box { width: min(500px, 100%); padding: 30px 28px; text-align: center; background: #fff; border: 1px solid #a0a0a0; border-top: 4px solid var(--site); border-radius: 0 0 var(--r) var(--r); box-shadow: 0 4px 16px rgba(0, 0, 0, .08); font-size: var(--fs-md); line-height: 1.7; }
+.center h1 { font-size: 20px; color: var(--text-strong); letter-spacing: -.5px; }
+.big-mark { width: 56px; height: 56px; border-radius: 50%; margin: 0 auto 14px; display: grid; place-items: center; font-size: 26px; font-weight: bold; }
+.big-mark.ok { background: var(--ok-bg); color: var(--ok-ink); border: 1px solid var(--ok-line); }
+.big-mark.warn { background: var(--danger-bg); color: var(--danger-ink); border: 1px solid var(--danger-line); }
+.big-mark.wait { border: 4px solid #e3e3e3; border-top-color: var(--site); animation: spin 1s linear infinite; }
+
+/* 응시 */
+#phaseExam { display: grid; grid-template-columns: 210px minmax(0, 1fr); gap: 3px; height: calc(100vh - 53px); font-size: 15px; }
+#phaseExam.covered { filter: blur(16px); pointer-events: none; user-select: none; }
+#answersheet { border: 1px solid #a0a0a0; display: flex; flex-direction: column; min-height: 0; }
+.as-head { display: flex; align-items: center; justify-content: space-between; padding: 8px 10px; border-bottom: 1px solid #d6d6d6; background: #f6f8f9; font-size: var(--fs-sm); font-weight: bold; color: var(--text-strong); }
+.as-head .num { color: var(--site-ink); }
+#answer-list { flex: 1; overflow-y: auto; border-bottom: 1px solid #a0a0a0; }
+#answer-list ul { list-style: none; margin: 6px 0; padding: 0; }
+#answer-list li { margin: 0 6px 2px; padding: 3px 6px 3px 8px; border-left: 3px solid transparent; border-radius: 2px; cursor: pointer; line-height: 1.55; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#answer-list li:hover { background: #f1f6f7; }
+#answer-list li.cur { background: #e6f1f3; border-left-color: var(--site); }
+#answer-list li .n { color: #0000ee; text-decoration: underline; }
+#answer-list li .a { color: #008000; font-weight: bold; }
+#answer-list li .a:empty::after { content: "미응답"; color: var(--text-3); font-weight: normal; font-size: var(--fs-xs); }
+.send-zone { height: 62px; padding: 9px 10px 0; background: repeating-linear-gradient(45deg, #eef2f5 0 6px, #e4e9ed 6px 12px); }
+.send-zone .btn { width: 100%; min-height: 40px; font-size: var(--fs-md); }
+#questionsheet { border: 1px solid #a0a0a0; overflow-y: scroll; }
+#qs { margin: 6px; }
+.question-block { margin-bottom: 6px; padding: 16px 18px 14px; background-color: #fafbfa; border: 1px dotted #a8a8a8; scroll-margin-top: 6px; }
+.question { margin-bottom: 8px; line-height: 1.65; user-select: none; color: #111; }
+.ex { list-style: none; margin: 8px 0 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; }
+.ex li { line-height: 1.5; }
+.ex label { display: flex; align-items: flex-start; gap: 2px; max-width: 760px; padding: 5px 8px; border: 1px solid transparent; border-radius: var(--r-sm); cursor: pointer; user-select: none; transition: background-color var(--ease), border-color var(--ease); }
+.ex label:hover { background: #eef4f5; border-color: #d3e4e7; }
+.ex label:has(input:checked) { background: #e3f1f3; border-color: var(--site-line); color: #000; }
+.ex label:has(input:focus-visible) { outline: 2px solid var(--focus); outline-offset: 1px; }
+.ex input[type="radio"], .ex input[type="checkbox"] { width: 16px; height: 16px; margin: 3px 6px 0 0; flex: none; cursor: pointer; }
+.ex input[type="text"] { max-width: 570px; width: 98%; height: 34px; font-size: var(--fs-md); padding: 0 8px; border: 1px solid #767676; border-radius: 2px; }
+.ex textarea { display: block; width: 640px; max-width: 98%; height: 160px; font-size: var(--fs-md); line-height: 1.6; padding: 6px 8px; border: 1px solid #767676; border-radius: 2px; font-family: var(--font); }
+.ex input[type="text"]:focus, .ex textarea:focus { outline: none; border-color: var(--site); box-shadow: 0 0 0 3px rgba(60, 135, 148, .2); }
+
+/* 가림막 */
+#cover { position: fixed; inset: 53px 0 0 0; z-index: 30; background: rgba(237, 237, 237, .72); display: grid; place-items: center; padding: 20px; color: var(--text); overflow-y: auto; }
+#cover .box { width: min(480px, 100%); padding: 28px 28px 26px; text-align: center; background: #fff; border: 1px solid #a0a0a0; border-top: 4px solid var(--danger); border-radius: 0 0 var(--r) var(--r); box-shadow: var(--shadow-pop); font-size: var(--fs-md); line-height: 1.7; }
+#cover h2 { font-size: 20px; color: var(--text-strong); letter-spacing: -.5px; margin-bottom: 6px; }
+#cover .btn { min-width: 220px; }
+.meter { display: flex; gap: 5px; justify-content: center; margin: 16px 0 6px; }
+.meter i { width: 38px; height: 8px; border-radius: 2px; background: #e3e3e3; }
+.meter i.on { background: var(--danger); }
+
+#submitList { margin-top: 10px; padding: 10px 12px; border: 1px solid var(--warn-line); border-radius: var(--r-sm); background: var(--warn-bg); color: #8f4300; font-weight: bold; }
+#submitList:empty { display: none; }
+#submitModal p { font-size: var(--fs-md); }
+
+@media (max-width: 760px) {
+  #exam-title { min-width: 0; max-width: none; flex: 1; text-align: left; padding: 0 10px; font-size: 18px; }
+  .remain { margin-right: 6px; padding: 0 10px; font-size: 13px; height: 36px; }
+  #timer { font-size: 20px; }
+  #alert_message { display: none; }
+  /* 좁은 화면: 답안 목록을 위쪽 한 줄로 (제출 버튼도 같이) */
+  #phaseExam { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
+  #answersheet { flex-direction: row; align-items: stretch; }
+  .as-head { display: none; }
+  #answer-list { overflow-x: auto; overflow-y: hidden; border-bottom: 0; border-right: 1px solid #a0a0a0; }
+  #answer-list ul { display: flex; margin: 0; padding: 6px 4px; height: 100%; align-items: center; }
+  #answer-list li { flex: none; margin: 0 2px; padding: 10px 12px; max-width: 140px; border-left: 0; border-bottom: 3px solid transparent; }
+  #answer-list li .a:empty::after { content: ""; }
+  #answer-list li.cur { border-bottom-color: var(--site); }
+  .send-zone { height: auto; width: 96px; flex: none; padding: 6px; display: grid; align-items: center; }
+  .stepper li { flex-direction: column; gap: 4px; padding: 0; font-size: 11px; letter-spacing: -.5px; white-space: normal; text-align: center; line-height: 1.3; }
+  .stepper li::after { position: absolute; top: 11px; left: calc(50% + 16px); right: calc(-50% + 16px); min-width: 0; }
+  .ck { padding: 13px 12px 14px; grid-template-columns: 24px minmax(0, 1fr); gap: 2px 10px; }
+  .ck .mark { width: 24px; height: 24px; font-size: 13px; }
+  .ck h2 { line-height: 24px; font-size: 15px; }
+  .prog { flex-wrap: wrap; }
+  .prog > div { flex-basis: 100%; }
+}
+@media (max-width: 560px) { .hd-chips { display: none; } .question-block { padding: 14px 12px 12px; } }
+</style>
+</head>
+<body>
+<div id="exam-header">
+  <div id="exam-title"><span id="barTitle">HUFS Test Agent</span></div>
+  <div id="alert_message" hidden></div>
+  <div class="hd-chips"><span class="chip" id="chipAgent" hidden></span><span class="chip" id="chipLeave" hidden></span></div>
+  <div class="remain" id="timerBox" role="timer" hidden>남은 시간 <span id="timer" class="num">--:--</span></div>
+</div>
+<div class="time-progress-zone"><div class="time-progress" id="timeProgress"></div></div>
+
+<!-- 1. 시험 전 점검 -->
+<main class="col" id="phaseCheck" hidden>
+  <div>
+    <div class="title-01"><span>시험 전 점검</span></div>
+    <p class="muted" id="who"></p>
+    <ol class="stepper" aria-hidden="true" style="margin-top:12px">
+      <li class="s1">도우미 프로그램</li><li class="s2">금지 프로그램</li><li class="s3">유의사항 동의</li><li class="s4">준비 완료</li>
+    </ol>
+  </div>
+
+  <section class="card ck wait" id="ckAgent">
+    <span class="mark"></span>
+    <h2>도우미 프로그램 <span class="chip warn" id="dryChip" hidden>연습 모드</span></h2>
+    <p class="muted" id="agentLine">찾는 중입니다…</p>
+    <div class="body" id="agentHelp" hidden>
+      <!-- exe 가 있을 때 (감독 서버 PC에서 build_agent_exe.bat 으로 만든 경우) -->
+      <div class="stack" id="helpExe" hidden>
+        <p>이 컴퓨터에서 도우미 프로그램을 내려받아 실행하세요. 따로 설치할 것이 없고, 실행하면 자동으로 연결됩니다.</p>
+        <div class="dl-row"><a class="btn primary" href="/download/agent.exe"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7.5 11l4.5 4.5 4.5-4.5M5 20h14"/></svg>프로그램 내려받기 (.exe)</a>
+          <span class="small" style="color:#24606a">받은 파일을 실행하면 이 화면이 저절로 넘어갑니다</span></div>
+        <p class="small muted">Python이 있는 컴퓨터에서는 아래 명령으로도 실행할 수 있습니다.</p>
+      </div>
+      <p id="helpPy">이 컴퓨터에서 아래 명령으로 도우미 프로그램을 실행하세요. 실행하면 자동으로 연결됩니다.</p>
+      <div class="code" id="cmd"></div>
+      <div class="row wrap">
+        <a class="btn sm" href="/download/agent.py" id="pyDl">프로그램 내려받기</a>
+        <span class="muted">자동으로 연결되지 않으면 프로그램 창의 연결 코드를 입력하세요</span>
+      </div>
+      <form class="row" id="codeForm">
+        <input class="input num" id="code" inputmode="numeric" maxlength="7" placeholder="연결 코드 6자리" aria-label="연결 코드 6자리">
+        <button class="btn">연결</button>
+      </form>
+    </div>
+  </section>
+
+  <section class="card ck wait" id="ckProg">
+    <span class="mark"></span>
+    <h2>금지 프로그램</h2>
+    <p class="muted" id="progLine">도우미 프로그램을 연결하면 검사합니다.</p>
+    <div class="body" id="progList"></div>
+  </section>
+
+  <section class="card ck" id="ckRules">
+    <span class="mark"></span>
+    <h2>유의사항</h2>
+    <p class="muted">읽고 동의해 주세요.</p>
+    <div class="body">
+      <ul class="rules" id="rules"></ul>
+      <label class="check"><input type="checkbox" id="agree"><span><b>위 내용을 확인했고, 시험 중 화면 이탈과 금지 프로그램 실행이 감독관에게 기록되는 것에 동의합니다.</b></span></label>
+    </div>
+  </section>
+
+  <div class="ready-bar">
+    <button class="btn primary lg block" id="readyBtn" disabled>준비 완료</button>
+    <p class="muted" id="readyHint" role="status"></p>
+  </div>
+</main>
+
+<!-- 2. 시작 대기 -->
+<main class="center" id="phaseWait" hidden>
+  <div class="box">
+    <div class="big-mark wait"></div>
+    <h1>점검을 통과했습니다</h1>
+    <p style="margin-top:6px">감독관이 시험을 시작하면 문제가 자동으로 나타납니다.<br>이 화면을 그대로 두고 기다려 주세요.</p>
+  </div>
+</main>
+
+<!-- 3. 응시 -->
+<div id="phaseExam" hidden>
+  <div id="answersheet">
+    <div class="as-head">답안 목록 <span class="num" id="navCount"></span></div>
+    <div id="answer-list"><ul id="nav"></ul></div>
+    <div class="send-zone"><button class="btn sky" id="submitBtn" hidden>제출</button></div>
+  </div>
+  <div id="questionsheet"><div id="qs"></div></div>
+</div>
+<div id="cover" hidden><div class="box" id="coverCard"></div></div>
+
+<!-- 4. 끝 -->
+<main class="center" id="phaseDone" hidden>
+  <div class="box">
+    <div class="big-mark ok">✓</div>
+    <h1 id="doneTitle">답안을 제출했습니다</h1>
+    <p style="margin-top:6px" id="doneLine"></p>
+    <a class="btn" href="/" style="margin-top:16px">처음 화면으로</a>
+  </div>
+</main>
+
+<div class="modal-back" id="submitModal" hidden>
+  <div class="modal">
+    <h2>답안을 제출할까요?</h2>
+    <p id="submitLine"></p>
+    <p id="submitList"></p>
+    <div class="modal-actions">
+      <button class="btn" id="submitNo">계속 풀기</button>
+      <button class="btn primary" id="submitYes">제출</button>
+    </div>
+  </div>
+</div>
+
+<script src="assets/common.js"></script>
+<script>
+const { $, $$, esc, api, session, agentId, toast, clock } = HTA;
+const S = session.get();
+if (!S) location.replace("/");
+
+let exam = null, me = null, phase = "boot", questions = [], answers = {}, skew = 0;
+let leaving = null;          // 지금 시험 화면 밖인가 { since, why }
+let gate = false;            // 전체 화면에 들어가기 전 (이탈로 세지 않음)
+let graceUntil = 0;          // 전체 화면 전환 직후 잠깐은 이탈 감지를 쉰다
+let submitted = false, starting = false, fsFailed = false, lastPrograms = 0, lastProgJson = "", sentCheck = false;
+const fsSupported = !!document.documentElement.requestFullscreen;
+const fsNeeded = () => !!exam && exam.fullscreenRequired;
+
+/* ------------------------------------------------------------ 서버와 주고받기 */
+function absorb(r) {
+  if (r.exam) { exam = r.exam; skew = exam.serverTime - Date.now(); }
+  if (r.me) me = r.me;
+}
+async function send(type, data) {
+  try {
+    absorb(await api("/api/event", { sid: S.sid, type, ...(data || {}) }));
+    apply();
+    return true;
+  } catch (e) {
+    if (e.data && e.data.rejoin) { session.clear(); location.replace("/"); }
+    return false;
+  }
+}
+async function poll() {
+  try {
+    if (phase === "exam") {
+      await send("hb", { visible: !document.hidden, focus: document.hasFocus(), fullscreen: !!document.fullscreenElement });
+      // 시험 중 도우미 프로그램이 꺼졌다 다시 켜지면 자동으로 다시 잇는다
+      if (exam.agentRequired && !(me.agent && me.agent.online)) { absorb(await api("/api/agent/pair", { sid: S.sid, agentId: agentId.get() })); apply(); }
+      return;
+    }
+    const needPair = phase === "check" && exam && exam.agentRequired && !(me && me.agent && me.agent.online);
+    absorb(needPair ? await api("/api/agent/pair", { sid: S.sid, agentId: agentId.get() })
+                    : await api("/api/me?sid=" + encodeURIComponent(S.sid)));
+    apply();
+  } catch (e) {
+    if (e.data && e.data.rejoin) { session.clear(); location.replace("/"); }
+  }
+}
+async function loop() {
+  if (phase === "done") return;
+  await poll();
+  setTimeout(loop, phase === "exam" ? 2500 : 1000);
+}
+
+/* ------------------------------------------------------------ 화면 전환 */
+function setPhase(p) {
+  phase = p;
+  for (const [id, name] of [["phaseCheck", "check"], ["phaseWait", "wait"], ["phaseExam", "exam"], ["phaseDone", "done"]]) $("#" + id).hidden = name !== p;
+  const inExam = p === "exam";
+  $("#timerBox").hidden = $("#submitBtn").hidden = $("#chipLeave").hidden = !inExam;
+  $("#chipAgent").hidden = !(inExam && exam.agentRequired);
+  if (!inExam) { $("#cover").hidden = true; $("#alert_message").hidden = true; $("#timeProgress").style.width = "0"; }
+}
+
+function apply() {
+  if (!exam || !me) return;
+  if (exam.id !== S.examId) { session.clear(); location.replace("/"); return; }
+  $("#barTitle").textContent = exam.title;
+  if (me.submitted) { submitted = true; return showDone(false); }
+  if (phase === "boot") {
+    if (me.stage === "exam" && exam.status === "running") return startExam(true);
+    setPhase(me.stage === "ready" && !me.blockReason ? "wait" : "check");
+  }
+  if (exam.status === "ended" && phase !== "exam") return showDone(true);
+  if (phase === "check") {
+    if (!sentCheck && me.stage === "joined") { sentCheck = true; send("stage", { stage: "check" }); }
+    renderCheck();
+  } else if (phase === "wait") {
+    if (me.blockReason) { setPhase("check"); toast("점검이 다시 필요합니다: " + me.blockReason); renderCheck(); }
+    else if (exam.status === "running") startExam(false);
+  } else if (phase === "exam") {
+    if (exam.status === "ended" && !submitted) return doSubmit(true);
+    if (me.programs > lastPrograms) toast("금지 프로그램이 감지되어 감독관에게 기록되었습니다.", "danger", 7000);
+    lastPrograms = me.programs;
+    renderBar(); renderCover();
+  }
+}
+
+/* ------------------------------------------------------------ 1. 점검 */
+let entering = false;
+function renderCheck() {
+  $("#who").textContent = `${me.label} · ${exam.title}`;
+  const ag = me.agent, need = exam.agentRequired;
+  const on = !!(ag && ag.online);
+  const A = $("#ckAgent"), P = $("#ckProg");
+  $("#dryChip").hidden = !(on && ag.dryRun);
+  $("#cmd").textContent = `python hufs_test_agent.py --server ${location.origin}`;
+  $("#helpExe").hidden = !exam.helperExe; $("#helpPy").hidden = !!exam.helperExe;
+  $("#pyDl").textContent = exam.helperExe ? ".py 내려받기" : "프로그램 내려받기";
+
+  if (!need) {
+    A.className = "card ck ok"; $("#agentLine").textContent = "이 시험은 도우미 프로그램 없이 응시합니다."; $("#agentHelp").hidden = true;
+    P.className = "card ck ok"; $("#progLine").textContent = "검사하지 않습니다."; $("#progList").innerHTML = "";
+  } else if (!on) {
+    A.className = "card ck wait";
+    $("#agentLine").textContent = ag ? "연결이 끊겼습니다. 도우미 프로그램을 다시 실행해 주세요." : "실행 중인 도우미 프로그램을 찾고 있습니다…";
+    $("#agentHelp").hidden = false;
+    P.className = "card ck"; $("#progLine").textContent = "도우미 프로그램을 연결하면 검사합니다."; $("#progList").innerHTML = ""; lastProgJson = "";
+  } else if (!ag.supported) {
+    A.className = "card ck bad"; $("#agentLine").textContent = "이 컴퓨터에서는 프로그램 검사를 지원하지 않습니다. 감독관에게 알려 주세요."; $("#agentHelp").hidden = true;
+    P.className = "card ck"; $("#progLine").textContent = "검사할 수 없습니다."; $("#progList").innerHTML = "";
+  } else {
+    A.className = "card ck ok"; $("#agentHelp").hidden = true;
+    $("#agentLine").textContent = `연결됨 · 이 컴퓨터 (${ag.host || "이름 없음"})` + (ag.sameIp ? "" : " · 다른 컴퓨터에서 실행 중일 수 있습니다");
+    const ms = ag.matches;
+    if (!ms.length) {
+      P.className = "card ck ok"; $("#progLine").textContent = "금지 프로그램이 없습니다."; $("#progList").innerHTML = ""; lastProgJson = "";
+    } else {
+      P.className = "card ck bad";
+      $("#progLine").textContent = `금지 프로그램 ${ms.length}개가 켜져 있습니다. 모두 꺼야 시험을 시작할 수 있습니다.`;
+      const json = JSON.stringify(ms);
+      if (json !== lastProgJson) {                       // 바뀌었을 때만 다시 그린다 (버튼을 누르는 중에 사라지지 않게)
+        lastProgJson = json;
+        const procs = ms.filter(m => m.kind === "process");
+        $("#progList").innerHTML = ms.map(m => `
+          <div class="prog">
+            <div style="min-width:0;flex:1"><b>${esc(m.name)}</b>
+              <span class="muted">${esc(m.category)} · ${m.kind === "window" ? "창 제목 “" + esc(m.title) + "”" : esc(m.exe) + (m.count > 1 ? " 외 " + (m.count - 1) + "개" : "") + (m.how && m.how !== "실행 파일 이름" ? " · " + esc(m.how) : "")}</span></div>
+            ${m.kind === "process" ? `<button class="btn danger" data-kill="${esc(m.key)}">종료</button>` : `<span class="small" style="color:var(--danger-ink);font-weight:bold">창을 직접 닫아 주세요</span>`}
+          </div>`).join("") + (procs.length > 1 ? `<div><button class="btn danger" data-kill="*">모두 종료</button></div>` : "")
+          + (ag.dryRun ? `<p class="muted">연습 모드로 실행 중이라 [종료]를 눌러도 실제로 꺼지지 않습니다. 직접 닫아 주세요.</p>` : "");
+      }
+    }
+  }
+  const agreed = $("#agree").checked;
+  $("#ckRules").className = "card ck" + (agreed ? " ok" : "");
+  const ok = !me.blockReason && agreed;
+  $("#readyBtn").disabled = !ok || entering;
+  $("#readyBtn").textContent = entering ? "들어가는 중…" : (exam.status === "running" ? "시험 시작" : "준비 완료") + (fsNeeded() ? " — 전체 화면으로 들어가기" : "");
+  $("#readyHint").textContent = ok ? "" : me.blockReason || "유의사항에 동의하면 시작할 수 있습니다.";
+}
+
+function renderRules() {
+  const r = [];
+  if (exam.fullscreenRequired) r.push("시험은 <b>전체 화면</b>으로 봅니다. 시험이 끝날 때까지 전체 화면을 유지합니다.");
+  r.push("다른 창·탭으로 넘어가거나 전체 화면을 풀면 <b>문제가 바로 가려지고 시험 화면이 잠깁니다</b>. 감독관이 확인하고 풀어 줘야 계속할 수 있으며, 횟수와 시간이 감독관 화면에 기록됩니다.");
+  if (exam.agentRequired) r.push("시험 중 금지 프로그램을 켜면 <b>자동으로 종료</b>되고 기록됩니다. 도우미 프로그램을 끄면 문제가 가려집니다.");
+  r.push("<b>소명용 기록</b>: 답안칸에 입력하는 타이핑 이력이 <b>내 컴퓨터(이 브라우저)에만</b> 저장되고, 도우미 프로그램이 켜져 있으면 화면도 이 PC에만 기록됩니다. 서버로 자동 전송되지 않으며, 나중에 감독관이 소명을 요청할 때 <b>내가 원하면 직접 제출</b>할 수 있습니다(거부 가능).");
+  r.push("붙여넣기는 막히고, 붙여넣기 시도와 타이핑 없이 한 번에 들어온 답은 감독관 화면에 기록됩니다.");
+  if (exam.agentRequired) r.push("시험 중에 시험 화면 대신 다른 창을 앞에 두면, 그 창의 <b>프로그램 이름과 창 제목</b>이 감독관 화면에 기록됩니다.");
+  r.push("답안칸 밖의 키 입력, 켜져 있는 다른 프로그램의 목록, 웹캠 영상은 기록하지 않습니다.");
+  $("#rules").innerHTML = r.map(x => `<li>${x}</li>`).join("");
+}
+
+/* ------------------------------------------------------------ 소명용 답안 타이핑 이력 (이 브라우저에만 저장) */
+const TYPING_KEY = () => `hta-typing-${exam.id}-${S.sid}`;
+let typing = { exam: null, student: S.sid, startedAt: 0, events: [] };
+function typingLoad() {
+  try {
+    const o = JSON.parse(localStorage.getItem(TYPING_KEY()) || "null");
+    if (o && o.student === S.sid) typing = o;
+  } catch (e) {}
+  if (!typing.startedAt) { typing.startedAt = Date.now(); typing.exam = exam.id; typing.student = S.sid; }
+}
+let typingSaveTimer = 0;
+function typingSave() {
+  clearTimeout(typingSaveTimer);
+  typingSaveTimer = setTimeout(() => {
+    try { localStorage.setItem(TYPING_KEY(), JSON.stringify(typing)); } catch (e) {}
+  }, 500);
+}
+// 답안칸 입력만 기록한다 (다른 앱·다른 화면의 키 입력은 보지 않는다).
+// 글자 입력·지우기·붙여넣기·한글 조합까지 input 이벤트로 잡고, 이동/삭제 키는 keydown 으로 보탠다.
+function typingPush(ev) {
+  if (phase !== "exam" || submitted) return;
+  if (typing.events.length > 40000) typing.events.splice(0, 10000);
+  typing.events.push([Math.round((Date.now() - typing.startedAt) / 100), ...ev]);  // [0.1초 단위, ...]
+  typingSave();
+}
+function typingInput(no, e) {               // 글자 입력·지우기·붙여넣기·조합
+  typingPush([String(no), (e.inputType || "input").slice(0, 20), (e.data || "").slice(0, 40), (answers[no] || "").length]);
+}
+function typingKey(no, e) {                  // 이동/삭제 등 글자 아닌 키
+  if (e.key && e.key.length > 1) typingPush([String(no), "key", e.key]);
+}
+
+$("#agree").onchange = renderCheck;
+$("#progList").onclick = async e => {
+  const key = e.target.dataset.kill;
+  if (!key) return;
+  e.target.disabled = true; e.target.textContent = "종료 중…";
+  try { await api("/api/agent/kill", { sid: S.sid, key }); } catch (err) { toast(err.error, "danger"); }
+};
+$("#codeForm").onsubmit = async e => {
+  e.preventDefault();
+  try {
+    const r = await api("/api/agent/pair", { sid: S.sid, code: $("#code").value });
+    absorb(r); apply();
+    if (!r.paired) toast(r.reason || "연결하지 못했습니다.", "danger");
+  } catch (err) { toast(err.error, "danger"); }
+};
+$("#readyBtn").onclick = async () => {
+  if (entering) return;
+  entering = true; renderCheck();
+  try {
+    if (!(await enterFs())) return;
+    await send("stage", { stage: "ready" });
+    if (me.blockReason) { toast(me.blockReason, "danger"); return; }
+    setPhase("wait");
+    if (exam.status === "running") startExam(false);
+  } finally { entering = false; if (phase === "check") renderCheck(); }
+};
+
+/* ------------------------------------------------------------ 전체 화면 */
+async function enterFs() {
+  if (!fsNeeded() || document.fullscreenElement) return true;
+  let ok = false;
+  if (fsSupported) {
+    try {
+      // 어떤 브라우저(앱 안에 들어 있는 브라우저 등)는 요청에 응답을 안 한다 → 2.5초만 기다린다
+      const req = document.documentElement.requestFullscreen({ navigationUI: "hide" }).then(() => true, () => false);
+      ok = await Promise.race([req, new Promise(r => setTimeout(() => r(false), 2500))]);
+    } catch (e) { ok = false; }
+  }
+  if (ok || document.fullscreenElement) { graceUntil = Date.now() + 800; return true; }
+  // 버튼을 눌렀는데도 실패 = 이 브라우저는 전체 화면을 못 쓴다. 전체 화면 고정 시험은 시작할 수 없다 (감독관에게도 알림).
+  if (!fsFailed) { fsFailed = true; send("note", { text: "전체 화면을 켜지 못해 시험 화면에 들어가지 못함 (전체 화면을 지원하지 않는 브라우저)" }); }
+  toast("이 브라우저에서는 전체 화면을 켤 수 없습니다. Chrome이나 Edge에서 다시 열거나 감독관에게 알려 주세요.", "danger", 8000);
+  return false;
+}
+
+/* ------------------------------------------------------------ 3. 응시 */
+async function startExam(resumed) {
+  if (starting || phase === "exam") return;
+  starting = true;
+  try {
+    const r = await api("/api/questions?sid=" + encodeURIComponent(S.sid));
+    absorb(r);
+    questions = r.questions; answers = r.answers || {}; lastPrograms = me.programs;
+    typingLoad();
+    renderQuestions();
+    setPhase("exam");
+    graceUntil = Date.now() + 800;
+    if (resumed) {
+      // 시험 도중 화면을 새로 고치거나 다시 열었다 → 화면 이탈로 센다
+      leaving = { since: Date.now(), why: "시험 화면을 다시 엶" };
+      if (!me.leaving) send("leave", { why: leaving.why });
+    } else {
+      gate = fsNeeded() && !document.fullscreenElement;
+    }
+    renderBar(); renderCover();
+  } catch (e) {
+    if (e.data && e.data.check) { setPhase("check"); renderCheck(); }
+    if (phase !== "exam") toast(e.error, "danger");
+  } finally { starting = false; }
+}
+
+// e-Class 문항 모양: "번호. 문제 (n 점)" 아래에 "1) 보기"
+function renderQuestions() {
+  $("#qs").innerHTML = questions.map(q => {
+    const cur = String(answers[q.no] || "");
+    let body = "";
+    if (q.type === "radio" || q.type === "checkbox") {
+      const picked = cur.trim().split(/\s+/);
+      body = q.choices.map((c, i) => `<li><label><input type="${q.type}" name="q${q.no}" value="${i + 1}" data-no="${q.no}" ${picked.includes(String(i + 1)) ? "checked" : ""}>${i + 1})&nbsp; ${esc(c)}</label></li>`).join("");
+    } else if (q.type === "text") {
+      body = `<li><input type="text" title="정답" data-no="${q.no}" value="${esc(cur)}" autocomplete="off" spellcheck="false"></li>`;
+    } else {
+      body = `<li><textarea title="정답" data-no="${q.no}" spellcheck="false">${esc(cur)}</textarea></li>`;
+    }
+    return `<div class="question-block" id="q${q.no}"><div class="question">${q.no}.&nbsp;${esc(q.text).replace(/\n/g, "<br>")}<br>(${q.points} 점)${q.type === "checkbox" ? " · 모두 고르시오" : ""}</div><ul class="ex">${body}</ul></div>`;
+  }).join("");
+  renderNav();
+  requestAnimationFrame(markCur);
+}
+
+// 왼쪽 답안 목록: e-Class 처럼 "번호. 고른 답(초록)"
+function preview(q) {
+  const a = String(answers[q.no] || "").trim();
+  if (!a) return "";
+  if (q.type === "radio" || q.type === "checkbox") return a;
+  return a.length > 16 ? a.slice(0, 16) + "…" : a;
+}
+function renderNav() {
+  $("#nav").innerHTML = questions.map(q => { const a = preview(q);
+    return `<li data-go="${q.no}" class="${a ? "done" : ""}${q.no === curNo ? " cur" : ""}" tabindex="0" role="button" aria-label="${q.no}번 문항${a ? "" : " (미응답)"}"><span class="n">${q.no}.</span> <span class="a">${esc(a)}</span></li>`; }).join("");
+  $("#navCount").textContent = `${questions.filter(q => preview(q)).length} / ${questions.length}`;
+}
+$("#nav").onclick = e => { const el = e.target.closest("[data-go]"); if (el) $("#q" + el.dataset.go).scrollIntoView({ block: "start" }); };
+$("#nav").onkeydown = e => { if ((e.key === "Enter" || e.key === " ") && e.target.dataset.go) { e.preventDefault(); e.target.click(); } };
+// 지금 보고 있는 문항을 왼쪽 답안 목록에 표시한다 (보기 표시만)
+let curNo = 0, curRaf = 0;
+function markCur() {
+  curRaf = 0;
+  const sheet = $("#questionsheet"), top = sheet.getBoundingClientRect().top + 40;
+  let no = questions.length ? questions[0].no : 0;
+  for (const q of questions) { const el = $("#q" + q.no); if (el && el.getBoundingClientRect().top <= top) no = q.no; }
+  if (questions.length && sheet.scrollTop > 0 && sheet.scrollTop + sheet.clientHeight >= sheet.scrollHeight - 2) no = questions[questions.length - 1].no;
+  if (no === curNo) return;
+  curNo = no;
+  $$("#nav li").forEach(li => li.classList.toggle("cur", +li.dataset.go === no));
+}
+$("#questionsheet").addEventListener("scroll", () => { if (!curRaf) curRaf = requestAnimationFrame(markCur); }, { passive: true });
+
+// 답안은 바뀔 때마다 서버에 저장한다 (글은 0.7초 쉬면 저장)
+const timers = {};
+function saveSoon(no, delay) {
+  clearTimeout(timers[no]);
+  timers[no] = setTimeout(() => { delete timers[no]; send("answer", { no, ans: answers[no] || "" }); }, delay);
+}
+// 소명용: 답안칸에서 누른 키를 이 브라우저에만 기록한다
+$("#qs").addEventListener("keydown", e => {
+  const no = e.target.dataset && e.target.dataset.no;
+  if (no && (e.target.type === "text" || e.target.tagName === "TEXTAREA")) typingKey(no, e);
+});
+// "안 친 답" 감지: 답안칸에 타이핑이 아니라 붙여넣기/한 번에 많은 글자가 들어오면 감독관에게 알린다
+let lastBulkSent = 0;
+function maybeBulk(no, e, added) {
+  const it = e.inputType || "";
+  const pasteLike = it === "insertFromPaste" || it === "insertFromDrop" || it === "insertReplacementText" || it === "insertFromYank";
+  const bulk = pasteLike || (it.startsWith("insert") && !it.startsWith("insertComposition") && added >= 10);
+  if (!bulk) return;
+  typingPush([String(no), "BULK", it, added]);
+  if (Date.now() - lastBulkSent > 1200) { lastBulkSent = Date.now(); send("bulkInput", { no: String(no), inputType: it, added }); }
+}
+$("#qs").addEventListener("input", e => {
+  const el = e.target, no = el.dataset.no;
+  if (!no) return;
+  if (el.type === "radio") answers[no] = el.value;
+  else if (el.type === "checkbox") answers[no] = $$(`input[name="q${no}"]:checked`).map(x => x.value).join(" ");
+  else {
+    const before = (answers[no] || "").length;
+    answers[no] = el.value;
+    typingInput(no, e);                                     // 소명용 타이핑 이력
+    maybeBulk(no, e, el.value.length - before);             // 안 친 답 감지
+  }
+  renderNav();
+  saveSoon(no, el.type === "radio" || el.type === "checkbox" ? 0 : 700);
+});
+
+function renderBar() {
+  const on = !!(me.agent && me.agent.online);
+  const ca = $("#chipAgent");
+  ca.textContent = on ? "도우미 연결됨" : "도우미 끊김"; ca.className = "chip " + (on ? "ok" : "danger");
+  const cl = $("#chipLeave");
+  cl.textContent = `화면 이탈 ${me.away}회`; cl.className = "chip " + (me.away ? "danger" : "");
+}
+
+/* ---- 화면 이탈 감지: 다른 탭·창으로 가거나 전체 화면을 풀면 문제를 가리고 서버에 알린다 */
+function onLeave(why) {
+  if (phase !== "exam" || submitted || gate || leaving || Date.now() < graceUntil) return;
+  leaving = { since: Date.now(), why };
+  renderCover();
+  send("leave", { why });
+}
+document.addEventListener("visibilitychange", () => { if (document.hidden) onLeave("다른 탭으로 이동·창 최소화"); });
+window.addEventListener("blur", () => onLeave("다른 창·프로그램으로 이동"));
+document.addEventListener("fullscreenchange", () => { if (!document.fullscreenElement && fsNeeded()) onLeave("전체 화면 해제"); });
+setInterval(() => {                                    // 놓친 경우를 대비해 1초마다 한 번 더 확인
+  if (document.hidden) onLeave("다른 탭으로 이동·창 최소화");
+  else if (!document.hasFocus()) onLeave("다른 창·프로그램으로 이동");
+  else if (fsNeeded() && !document.fullscreenElement) onLeave("전체 화면 해제");
+}, 1000);
+
+async function onReturn() {
+  if (!(await enterFs())) return;
+  await new Promise(r => setTimeout(r, 150));
+  if (document.hidden || !document.hasFocus() || (fsNeeded() && !document.fullscreenElement)) {
+    toast("전체 화면으로 돌아와야 계속할 수 있습니다.");
+    return;
+  }
+  graceUntil = Date.now() + 800;
+  if (gate) { gate = false; renderCover(); return; }
+  leaving = null;
+  await send("return");
+  renderCover();
+}
+
+function coverState() {
+  if (phase !== "exam" || submitted) return null;
+  const back = fsNeeded() ? "전체 화면으로 돌아가기" : "시험으로 돌아가기";
+  if (me.locked) return { mark: "!", title: "시험 화면이 잠겼습니다",
+    text: `${esc(me.locked)}.<br>감독관이 확인하고 풀어 주면 계속할 수 있습니다. 자리에서 손을 들어 주세요.`, btn: leaving ? back : null };
+  if (gate) return { mark: "→", title: "전체 화면으로 시작합니다", text: "시험은 전체 화면에서만 볼 수 있습니다.", btn: "전체 화면으로 시작" };
+  if (leaving) return { mark: "!", title: "시험 화면을 벗어났습니다",
+    text: "문제를 가렸습니다. 감독관 화면에 바로 기록되고, 감독관이 풀어 줄 때까지 시험 화면이 잠깁니다.", btn: back };
+  if (exam.agentRequired && !(me.agent && me.agent.online)) return { mark: "!", title: "도우미 프로그램 연결이 끊겼습니다",
+    text: "프로그램을 다시 실행하면 자동으로 이어집니다. 끊긴 시간은 감독관에게 기록됩니다." };
+  if (me.agent && me.agent.matches.length) return { mark: "!", title: "금지 프로그램이 열려 있습니다",
+    text: `<b>${me.agent.matches.map(m => esc(m.name)).join(", ")}</b><br>닫으면 자동으로 이어집니다. 감독관에게 기록됩니다.` };
+  return null;
+}
+let coverKey = "";
+function renderCover() {
+  const c = coverState();
+  $("#cover").hidden = !c;
+  $("#phaseExam").classList.toggle("covered", !!c);
+  if (!c) { coverKey = ""; return; }
+  const key = JSON.stringify([c, me.away]);
+  if (key === coverKey) return;
+  coverKey = key;
+  $("#coverCard").innerHTML = `<div class="big-mark warn">${c.mark}</div><h2>${c.title}</h2><p>${c.text}</p>
+    ${c.btn ? `<button class="btn primary lg" id="returnBtn" style="margin-top:14px">${c.btn}</button>` : ""}`;
+  const b = $("#returnBtn");
+  if (b) b.onclick = onReturn;
+}
+
+/* ---- 남은 시간: e-Class 처럼 위쪽 줄이 초록에서 빨강으로 차오르고, 끝나갈 때 안내가 깜빡인다 */
+setInterval(() => {
+  if (phase !== "exam" || !exam.endAt) return;
+  const left = exam.endAt - (Date.now() + skew), total = Math.max(1, exam.endAt - exam.startAt);
+  $("#timer").textContent = clock(left);
+  $("#timerBox").classList.toggle("low", left < 5 * 60_000);
+  $("#timerBox").classList.toggle("crit", left < 60_000);
+  $("#timeProgress").style.width = Math.min(100, Math.max(0, 100 - Math.round(left / total * 100))) + "%";
+  const msg = $("#alert_message"), sec = Math.max(0, Math.round(left / 1000)), min = Math.floor(sec / 60);
+  if (sec < 60) { msg.textContent = `${sec} 초 남았습니다. 정리해주세요.`; msg.hidden = Math.floor(Date.now() / 1000) % 2 === 1; }
+  else if (min < 4) { msg.textContent = `${min} 분 남았습니다. 정리해주세요.`; msg.hidden = Math.floor(Date.now() / 1000) % 2 === 1; }
+  else msg.hidden = true;
+  if (left <= 0 && !submitted) doSubmit(true);
+}, 250);
+
+/* ---- 제출 */
+$("#submitBtn").onclick = () => {
+  const emptyQs = questions.filter(q => !String(answers[q.no] || "").trim()), empty = emptyQs.length;
+  $("#submitLine").textContent = empty ? `아직 답하지 않은 문항이 ${empty}개 있습니다. 제출하면 고칠 수 없습니다.` : "모든 문항에 답했습니다. 제출하면 고칠 수 없습니다.";
+  $("#submitList").textContent = empty ? `미응답: ${emptyQs.map(q => q.no + "번").join(", ")}` : "";
+  $("#submitModal").hidden = false;
+};
+$("#submitNo").onclick = () => { $("#submitModal").hidden = true; };
+$("#submitYes").onclick = () => doSubmit(false);
+let submitting = false;
+async function doSubmit(auto) {
+  if (submitted || submitting) return;
+  submitting = true;
+  $("#submitModal").hidden = true;
+  Object.keys(timers).forEach(no => clearTimeout(timers[no]));
+  const ok = await send("submit", { answers, auto });
+  submitting = false;
+  if (!ok || !me.submitted) { toast("제출하지 못했습니다. 다시 시도합니다.", "danger"); if (auto) setTimeout(() => doSubmit(true), 2000); return; }
+  submitted = true;
+  // 소명용 타이핑 이력에 최종 답안과 제출 시각을 넣고 이 브라우저에 확정 저장
+  try {
+    typing.finalAnswers = { ...answers }; typing.submittedAt = Date.now(); typing.title = exam.title; typing.label = me.label;
+    localStorage.setItem(TYPING_KEY(), JSON.stringify(typing));
+  } catch (e) {}
+  showDone(false);
+}
+function showDone(endedWithoutExam) {
+  if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+  setPhase("done");
+  if (endedWithoutExam && !me.submitted) {
+    $("#doneTitle").textContent = "시험이 끝났습니다";
+    $("#doneLine").textContent = me.stage === "exam" ? "제출 전에 시험이 끝났습니다. 저장된 답안까지 기록되어 있습니다." : "응시 기록이 없습니다.";
+  } else {
+    $("#doneTitle").textContent = "답안을 제출했습니다";
+    $("#doneLine").textContent = `${me.label} · ${exam.questionCount}문항 중 ${me.answered}문항 응답`;
+  }
+}
+
+/* ---- 시험 중 막는 것: 복사·붙여넣기·오른쪽 클릭·새로 고침 (e-Class 응시 화면과 같음) */
+let lastPaste = 0;
+for (const ev of ["copy", "cut", "paste", "contextmenu", "dragstart"]) {
+  document.addEventListener(ev, e => {
+    if (phase !== "exam") return;
+    e.preventDefault();
+    if (ev === "paste" && Date.now() - lastPaste > 10_000) { lastPaste = Date.now(); send("paste"); toast("붙여넣기는 쓸 수 없습니다."); }
+  });
+}
+document.addEventListener("keydown", e => {
+  if (phase !== "exam") return;
+  const k = e.key.toLowerCase();
+  if (k === "f5" || k === "f12" || (e.ctrlKey && ["r", "p", "s", "u"].includes(k)) || (e.ctrlKey && e.shiftKey && ["i", "j", "c"].includes(k))) e.preventDefault();
+});
+window.addEventListener("beforeunload", e => { if (phase === "exam" && !submitted) { e.preventDefault(); e.returnValue = ""; } });
+
+/* ------------------------------------------------------------ 시작 */
+(async () => {
+  try {
+    absorb(await api("/api/me?sid=" + encodeURIComponent(S.sid)));
+  } catch (e) { session.clear(); location.replace("/"); return; }
+  renderRules();
+  apply();
+  setTimeout(loop, 1000);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <!-- HUFS Test Agent 로고 (2026-12-04, 2차)
+       '시험'을 뜻하는 픽토그램: 흰 답안지(오른쪽 위 접힌 귀, 답 칸 ○ 세 개 중 하나를 칠함) + 주황(노란) 연필.
+       청록 #357d89 바탕, 흰 종이, 청록 칸·줄, 주황 #ffb547 연필. -->
+  <rect width="32" height="32" rx="7.5" fill="#357d89"/>
+  <path d="M8 5.2h9.4l3.6 3.6V25a1.6 1.6 0 0 1-1.6 1.6H8A1.6 1.6 0 0 1 6.4 25V6.8A1.6 1.6 0 0 1 8 5.2z" fill="#fff"/>
+  <path d="M17.4 5.2v3.6H21z" fill="#bcdde2"/>
+  <circle cx="10.4" cy="10.6" r="1.5" fill="none" stroke="#357d89" stroke-width="1.2"/>
+  <circle cx="10.4" cy="15.4" r="1.9" fill="#357d89"/>
+  <circle cx="10.4" cy="20.2" r="1.5" fill="none" stroke="#357d89" stroke-width="1.2"/>
+  <path d="M13.6 10.6h4.4M13.6 15.4h4.4M13.6 20.2h2.4" fill="none" stroke="#357d89" stroke-width="1.8" stroke-linecap="round"/>
+  <g transform="translate(14.6 23.6) rotate(-45)">
+  <path d="M-1.2 0 4.4-3.8H16.2V3.8H4.4z" fill="#357d89" stroke="#357d89" stroke-linejoin="round"/>
+  <rect x="10.8" y="-2.6" width="4.2" height="5.2" rx="1.2" fill="#fff"/>
+  <rect x="4.2" y="-2.6" width="7.8" height="5.2" fill="#ffb547"/>
+  <path d="M13.1-2.6v5.2" stroke="#357d89" stroke-width=".9"/>
+  <path d="M0 0 4.4-2.6v5.2z" fill="#f6dcae" stroke="#f6dcae" stroke-width=".4" stroke-linejoin="round"/>
+  <path d="M0 0 1.76-1.04v2.08z" fill="#1d4f58"/></g>
+</svg>

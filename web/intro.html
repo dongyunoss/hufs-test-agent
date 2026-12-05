@@ -1,0 +1,1177 @@
+<!DOCTYPE html>
+<html lang="ko" data-type="software">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HUFS Test Agent — 감독관이 못 보는 세 곳을 지켜보는 시험 감독 도구</title>
+<meta name="description" content="시험 중에 AI를 몰래 쓰는 세 가지 길(다른 창, 몰래 켠 프로그램, AI 글라스 같은 다른 기기)을 감독관 화면 하나에서 지켜보는 eClass 시험 감독 도구. 경진대회 출품작 프로토타입.">
+<meta name="page-type" content="software">
+<meta name="site-kind" content="software">
+<meta name="theme-color" content="#F3F6F6">
+<meta property="og:type" content="website">
+<meta property="og:title" content="HUFS Test Agent — 감독관이 못 보는 세 곳을 지켜보는 시험 감독 도구">
+<meta property="og:description" content="화면 이탈 방지, 백그라운드 프로그램 차단, 블루투스·와이파이 신호 탐지를 감독관 화면 하나로.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7.5' fill='%23357d89'/%3E%3Cpath d='M8 5.2h9.4l3.6 3.6V25a1.6 1.6 0 0 1-1.6 1.6H8A1.6 1.6 0 0 1 6.4 25V6.8A1.6 1.6 0 0 1 8 5.2z' fill='%23fff'/%3E%3Cpath d='M17.4 5.2v3.6H21z' fill='%23bcdde2'/%3E%3Ccircle cx='10.4' cy='10.6' r='1.5' fill='none' stroke='%23357d89' stroke-width='1.2'/%3E%3Ccircle cx='10.4' cy='15.4' r='1.9' fill='%23357d89'/%3E%3Ccircle cx='10.4' cy='20.2' r='1.5' fill='none' stroke='%23357d89' stroke-width='1.2'/%3E%3Cpath d='M13.6 10.6h4.4M13.6 15.4h4.4M13.6 20.2h2.4' fill='none' stroke='%23357d89' stroke-width='1.8' stroke-linecap='round'/%3E%3Cg transform='translate(14.6 23.6) rotate(-45)'%3E%3Cpath d='M-1.2 0 4.4-3.8H16.2V3.8H4.4z' fill='%23357d89' stroke='%23357d89' stroke-linejoin='round'/%3E%3Crect x='10.8' y='-2.6' width='4.2' height='5.2' rx='1.2' fill='%23fff'/%3E%3Crect x='4.2' y='-2.6' width='7.8' height='5.2' fill='%23ffb547'/%3E%3Cpath d='M13.1-2.6v5.2' stroke='%23357d89' stroke-width='.9'/%3E%3Cpath d='M0 0 4.4-2.6v5.2z' fill='%23f6dcae' stroke='%23f6dcae' stroke-width='.4' stroke-linejoin='round'/%3E%3Cpath d='M0 0 1.76-1.04v2.08z' fill='%231d4f58'/%3E%3C/g%3E%3C/svg%3E">
+<style>
+/* HUFS Test Agent — 서비스 소개 페이지.
+   이 파일 하나로 동작한다 (바깥 글꼴·그림·스크립트를 불러오지 않음 → 인터넷이 없는 시험장 네트워크에서도 그대로 보인다).
+   제품 화면(감독관·시험·점검)은 그림이 아니라 실제 모양을 옮긴 HTML 이고, 일부는 직접 눌러 볼 수 있다. */
+:root {
+  --bg: #F3F6F6; --surface: #FFFFFF; --ink: #10292D; --muted: #4F6468; --line: #D3DDDE; --line-soft: #E4EAEB;
+  --accent: #2B6F7B; --accent-deep: #1F5560; --accent-soft: #E1EEF0;
+  --dark: #0E2529; --dark-2: #17353B; --on-dark: #E6F0F1; --on-dark-muted: #A3BCC0; --accent-on-dark: #7CC6D1;
+  /* 제품 화면 안에서만 쓰는 색 (web/assets/app.css 와 같은 값) */
+  --site: #3C8794; --ui-text: #666; --ui-strong: #333; --ui-line: #d2d2d2;
+  --ok: #339933; --ok-bg: #eef7ee; --warn: #d86200; --warn-bg: #fff4e8; --danger: #dd4345; --danger-bg: #fdeeee;
+  --nav-h: 64px; --wrap: 1216px; --gut: 32px; --r: 6px; --r-lg: 12px;
+  --font: "Pretendard Variable", Pretendard, "SUIT Variable", "Malgun Gothic", "맑은 고딕", "Apple SD Gothic Neo", "Noto Sans KR", system-ui, sans-serif;
+  --ui-font: "Malgun Gothic", "맑은 고딕", "Apple SD Gothic Neo", Dotum, system-ui, sans-serif;
+  --mono: Consolas, "D2Coding", "Cascadia Mono", "SF Mono", monospace;
+  /* 로고: '시험' 픽토그램(흰 답안지 + 주황 연필). 원본 brand/logo.svg, app.css 의 --logo 와 같은 그림 */
+  --logo: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7.5' fill='%23357d89'/%3E%3Cpath d='M8 5.2h9.4l3.6 3.6V25a1.6 1.6 0 0 1-1.6 1.6H8A1.6 1.6 0 0 1 6.4 25V6.8A1.6 1.6 0 0 1 8 5.2z' fill='%23fff'/%3E%3Cpath d='M17.4 5.2v3.6H21z' fill='%23bcdde2'/%3E%3Ccircle cx='10.4' cy='10.6' r='1.5' fill='none' stroke='%23357d89' stroke-width='1.2'/%3E%3Ccircle cx='10.4' cy='15.4' r='1.9' fill='%23357d89'/%3E%3Ccircle cx='10.4' cy='20.2' r='1.5' fill='none' stroke='%23357d89' stroke-width='1.2'/%3E%3Cpath d='M13.6 10.6h4.4M13.6 15.4h4.4M13.6 20.2h2.4' fill='none' stroke='%23357d89' stroke-width='1.8' stroke-linecap='round'/%3E%3Cg transform='translate(14.6 23.6) rotate(-45)'%3E%3Cpath d='M-1.2 0 4.4-3.8H16.2V3.8H4.4z' fill='%23357d89' stroke='%23357d89' stroke-linejoin='round'/%3E%3Crect x='10.8' y='-2.6' width='4.2' height='5.2' rx='1.2' fill='%23fff'/%3E%3Crect x='4.2' y='-2.6' width='7.8' height='5.2' fill='%23ffb547'/%3E%3Cpath d='M13.1-2.6v5.2' stroke='%23357d89' stroke-width='.9'/%3E%3Cpath d='M0 0 4.4-2.6v5.2z' fill='%23f6dcae' stroke='%23f6dcae' stroke-width='.4' stroke-linejoin='round'/%3E%3Cpath d='M0 0 1.76-1.04v2.08z' fill='%231d4f58'/%3E%3C/g%3E%3C/svg%3E");
+}
+*, *::before, *::after { box-sizing: border-box; }
+html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 17px/1.7 var(--font); word-break: keep-all; overflow-wrap: anywhere;
+  -webkit-font-smoothing: antialiased; }
+h1, h2, h3, p, ul, ol, dl, dd, pre { margin: 0; }
+ul, ol { padding: 0; list-style: none; }
+a { color: inherit; }
+button { font: inherit; color: inherit; cursor: pointer; }
+[hidden] { display: none !important; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; border-radius: 4px; }
+.dark :focus-visible { outline-color: var(--accent-on-dark); }
+.wrap { width: min(var(--wrap), 100% - 2 * var(--gut)); margin-inline: auto; }
+.skip { position: absolute; left: 16px; top: -80px; z-index: 100; padding: 10px 16px; background: var(--ink); color: #fff; border-radius: var(--r); text-decoration: none; }
+.skip:focus { top: 12px; }
+
+/* ------------------------------------------------------------ 위 메뉴 */
+.nav { position: sticky; top: 0; z-index: 50; height: var(--nav-h); background: rgba(243, 246, 246, .88); backdrop-filter: saturate(1.4) blur(10px);
+  border-bottom: 1px solid var(--line-soft); }
+.nav .wrap { height: 100%; display: flex; align-items: center; gap: 28px; }
+.mark { display: inline-flex; align-items: center; min-height: 44px; gap: 10px; font-weight: 800; font-size: 18px; letter-spacing: -.02em; text-decoration: none; white-space: nowrap; }
+.mark i { width: 30px; height: 30px; background: var(--logo) center / contain no-repeat; flex: none; }
+.mark .pre, .wm .pre { font-weight: 400; }   /* HUFS 는 가늘게, Test Agent 는 굵게 */
+.nav-links { display: flex; gap: 26px; margin-left: auto; font-size: 15px; font-weight: 600; }
+.nav-links a { text-decoration: none; color: var(--muted); padding: 10px 0; background: linear-gradient(currentColor, currentColor) 0 calc(100% - 6px) / 0 2px no-repeat;
+  transition: background-size .25s ease, color .2s ease; }
+.nav-links a:hover, .nav-links a:focus-visible { color: var(--ink); background-size: 100% 2px; }
+.nav-links a.btn { padding: 0 16px; color: var(--ink); background: transparent; border-color: #9FB1B4; }
+.nav-links a.btn:hover, .nav-links a.btn:focus-visible { color: var(--ink); background: #fff; border-color: var(--ink); }
+.menu-btn { display: none; margin-left: auto; height: 44px; padding: 0 14px; background: none; border: 1px solid var(--line); border-radius: var(--r); font-weight: 700; font-size: 15px; }
+
+/* ------------------------------------------------------------ 버튼 */
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 0 22px; border-radius: var(--r);
+  background: var(--accent); color: #fff; border: 1px solid var(--accent); font-weight: 700; font-size: 16px; text-decoration: none; white-space: nowrap;
+  transition: transform .15s ease, background-color .15s ease, box-shadow .15s ease, border-color .15s ease; }
+.btn::after { content: "→"; font-weight: 400; transition: transform .2s ease; }
+.btn:hover { transform: translateY(-1px); background: var(--accent-deep); border-color: var(--accent-deep); box-shadow: 0 6px 14px -8px rgba(16, 41, 45, .6); }
+.btn:hover::after { transform: translateX(3px); }
+.btn:active { transform: translateY(1px); box-shadow: none; }
+.btn.line { background: transparent; color: var(--ink); border-color: #9FB1B4; }
+.btn.line:hover { background: #fff; border-color: var(--ink); }
+.btn.sm { min-height: 40px; padding: 0 16px; font-size: 15px; }
+.dark .btn.line { color: var(--on-dark); border-color: #5C7A80; }
+.dark .btn.line:hover { background: var(--dark-2); border-color: var(--on-dark); }
+.actions { display: flex; flex-wrap: wrap; gap: 12px; }
+
+/* ------------------------------------------------------------ 섹션 (한 화면에 하나) */
+main > section { position: relative; min-height: 100vh; min-height: 100svh; display: grid; align-items: center; padding: calc(var(--nav-h) + 44px) 0 60px; }
+main > section.hero { min-height: calc(100vh - var(--nav-h)); min-height: calc(100svh - var(--nav-h)); padding: 36px 0 52px; }
+.split { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 56px; align-items: center; }
+.split.flip { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); }
+.split.flip > .copy { order: 2; }
+h1 { font-size: clamp(2.5rem, 3.9vw + .7rem, 4.4rem); line-height: 1.14; letter-spacing: -.035em; font-weight: 800; text-wrap: balance; }
+h2 { font-size: clamp(1.85rem, 2.2vw + .8rem, 2.85rem); line-height: 1.22; letter-spacing: -.03em; font-weight: 800; text-wrap: balance; margin-bottom: 20px; }
+h2 .kicker { display: flex; align-items: center; gap: 9px; margin-bottom: 16px; font-size: 15px; line-height: 1.4; letter-spacing: 0; font-weight: 700; color: var(--accent); }
+h2 .kicker::before { content: ""; width: 4px; height: 17px; background: var(--site); flex: none; }   /* e-Class 제목 막대 */
+.dark h2 .kicker { color: var(--accent-on-dark); }
+.lead { font-size: 1.12rem; color: var(--muted); max-width: 34em; }
+.points { display: grid; gap: 12px; margin-top: 24px; font-size: 16px; line-height: 1.6; }
+.points li { position: relative; padding-left: 20px; }
+.points li::before { content: ""; position: absolute; left: 2px; top: .62em; width: 7px; height: 7px; background: var(--site); border-radius: 1px; }
+
+/* ------------------------------------------------------------ 첫 화면 */
+.hero .split { grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); gap: 48px; }
+.eyebrow { font-size: 14px; font-weight: 700; color: var(--accent); margin-bottom: 18px; }
+.hero .lead { margin-top: 22px; }
+.hero .actions { margin-top: 30px; }
+.facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; margin-top: 40px; padding-top: 22px; border-top: 1px solid var(--line); }
+.facts dt { font-size: 1.7rem; line-height: 1.2; font-weight: 800; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+.facts dd { margin-top: 4px; font-size: 14px; line-height: 1.5; color: var(--muted); }
+main > section.hero::before { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: .75;
+  background: radial-gradient(#B4C8CB 1px, transparent 1.5px) 0 0 / 26px 26px;
+  -webkit-mask-image: radial-gradient(ellipse 52% 72% at 76% 46%, #000 0, transparent 78%); mask-image: radial-gradient(ellipse 52% 72% at 76% 46%, #000 0, transparent 78%); }
+.hero .wrap { position: relative; }
+[data-enter] > * { animation: enter .7s cubic-bezier(.2, .7, .2, 1) both; }
+[data-enter] > *:nth-child(2) { animation-delay: .06s; } [data-enter] > *:nth-child(3) { animation-delay: .12s; }
+[data-enter] > *:nth-child(4) { animation-delay: .18s; } [data-enter] > *:nth-child(5) { animation-delay: .24s; }
+[data-enter-frame] { animation: enter .9s .15s cubic-bezier(.2, .7, .2, 1) both; }
+@keyframes enter { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+.entered [data-enter] > *, .entered [data-enter-frame] { animation: none; }   /* 아래 스크립트가 1.8초 뒤에 붙인다 */
+
+/* ------------------------------------------------------------ 제품 화면 틀 */
+.frame { background: #fff; border: 1px solid var(--line); border-radius: var(--r-lg); overflow: hidden; container-type: inline-size;
+  box-shadow: 0 1px 0 rgba(16, 41, 45, .04), 0 30px 60px -32px rgba(16, 41, 45, .35); }
+.frame-bar { display: flex; align-items: center; gap: 7px; height: 36px; padding: 0 12px; background: #F5F7F7; border-bottom: 1px solid var(--line-soft); }
+.frame-bar i { width: 9px; height: 9px; border-radius: 50%; background: #D3DADB; }
+.frame-bar span { margin-left: 8px; padding: 2px 12px; background: #fff; border: 1px solid var(--line-soft); border-radius: 99px; font: 12px/1.6 var(--mono); color: #6B7E82; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ui { font: 12px/1.6 var(--ui-font); color: var(--ui-text); background: #ededed; letter-spacing: 0; text-align: left; }
+.ui b { color: var(--ui-strong); }
+.ui .sp { flex: 1; }
+.chip { display: inline-flex; align-items: center; padding: 1px 8px; border-radius: 3px; font-size: 11px; font-weight: bold; line-height: 18px; background: #f1f1f1; color: #777; border: 1px solid #dcdcdc; white-space: nowrap; }
+.chip.ok { background: var(--ok-bg); color: var(--ok); border-color: #bfdcbf; }
+.chip.warn { background: var(--warn-bg); color: var(--warn); border-color: #f5cfa5; }
+.chip.danger { background: var(--danger-bg); color: var(--danger); border-color: #f0bcbc; }
+.chip.info { background: #eef6f7; color: var(--site); border-color: #b9d8dd; }
+.ui-btn { display: inline-flex; align-items: center; justify-content: center; min-height: 28px; padding: 4px 12px; color: #444; background: #f7f7f7; border: 1px solid #ccc; border-radius: 3px;
+  font: bold 12px/1.4 var(--ui-font); box-shadow: 0 1px 2px rgba(0, 0, 0, .1); white-space: nowrap; transition: transform .12s ease, background-color .12s ease, color .12s ease; }
+.ui-btn:hover { color: var(--site); background: #fff; transform: translateY(-1px); }
+.ui-btn:active { transform: translateY(1px); }
+.ui-btn.primary { color: #fff; background: var(--site); border-color: var(--site); }
+.ui-btn.primary:hover { color: #fff; background: #347784; }
+.ui-btn.danger { color: var(--danger); }
+.ui-btn[disabled] { opacity: .55; cursor: default; transform: none; }
+.ucard { background: #fff; border: 1px solid var(--ui-line); border-radius: 5px; }
+.ucard-h { display: flex; align-items: center; gap: 8px; padding: 8px 12px; background: var(--site); color: #fff; border-radius: 4px 4px 0 0; margin: -1px -1px 0; font-size: 14px; font-weight: bold; letter-spacing: -.5px; }
+.ucard-h small { font-size: 11px; font-weight: normal; color: #e3f1f3; }
+.ucard-b { padding: 10px 12px 12px; }
+.try { display: flex; align-items: center; flex-wrap: wrap; gap: 10px 14px; padding: 10px 14px; background: var(--accent-soft); border-top: 1px solid #C9DDE0; font-size: 14px; line-height: 1.5; color: var(--accent-deep); font-weight: 600; }
+.try button { margin-left: auto; min-height: 36px; padding: 0 14px; background: #fff; border: 1px solid #A9C6CB; border-radius: var(--r); font-size: 14px; font-weight: 700; color: var(--accent-deep);
+  transition: transform .12s ease, border-color .12s ease; }
+.try button:hover { transform: translateY(-1px); border-color: var(--accent-deep); }
+.try button:active { transform: translateY(1px); }
+
+/* 감독관 화면 (첫 화면) */
+.p-top { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 14px; background: #fff; border-bottom: 3px solid var(--site); }
+.p-top .wm { display: flex; align-items: center; gap: 6px; font-weight: bold; font-size: 14px; color: var(--site); letter-spacing: -.5px; white-space: nowrap; }
+.p-top .wm i { width: 20px; height: 20px; background: var(--logo) center / contain no-repeat; flex: none; }
+.p-top .ttl { font-weight: bold; color: var(--ui-strong); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.p-top .time { display: inline-flex; align-items: center; gap: 6px; padding: 5px 9px; border: 1px solid #d2d2d2; border-radius: 5px; background: #fafafa; font: bold 18px/1 var(--ui-font); color: var(--ui-strong); font-variant-numeric: tabular-nums; }
+.p-top .time small { font-size: 10px; color: #666; }
+.p-body { display: grid; gap: 10px; padding: 10px; }
+.seats { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; }
+/* 자리 칸 (감독관 화면 proctor.html 과 같은 모양): 머리 막대(자리 번호 · 상태) + 이름 + 한 줄 사실.
+   평소에는 옅은 회색 막대, 문제가 있는 자리만 막대가 채워진 색. '확인 필요'·'근처에 기기'는 빨간 두 겹 테두리 */
+.seat, .lseat { --hd: #f0f0f0; --hd-ink: #2a7a2a; --edge: var(--ui-line); position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr);
+  grid-template-rows: auto auto auto 1fr; grid-template-areas: "sc ss" "nm nm" "mt mt" "dv dv"; min-width: 0; border: 1px solid var(--edge); border-radius: 3px; background: #fff; overflow: hidden; }
+.seat .sc, .seat .ss, .lseat .sc, .lseat .ss { background: var(--hd); color: var(--hd-ink); font-size: 10px; font-weight: bold; line-height: 19px; white-space: nowrap; }
+.seat .sc, .lseat .sc { grid-area: sc; padding: 0 4px 0 6px; font-family: var(--mono); color: var(--sc-ink, var(--ui-strong)); }
+.seat .ss, .lseat .ss { grid-area: ss; padding: 0 6px 0 0; text-align: right; overflow: hidden; text-overflow: ellipsis; letter-spacing: -.3px; }
+.seat .nm, .lseat .nm { grid-area: nm; padding: 4px 6px 0; font-weight: bold; color: var(--ui-strong); font-size: 12px; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.seat .mt { grid-area: mt; padding: 0 6px 5px; font-size: 10px; color: #737373; line-height: 1.45; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.seat .dv, .lseat .dv { grid-area: dv; align-self: end; margin: 0 6px; padding: 3px 0 5px; border-top: 1px solid #f0bcbc; font-size: 10px; font-weight: bold; color: #c13537; line-height: 1.35; }
+.seat.away { --hd: #b45400; --hd-ink: #fff; --sc-ink: #fff; --edge: #b45400; }
+.seat.prog { --hd: #c83a3c; --hd-ink: #fff; --sc-ink: #fff; --edge: #c83a3c; }
+.seat.lock { --hd: #8e2a2c; --hd-ink: #fff; --sc-ink: #fff; --edge: #8e2a2c; }
+.seat.off { --hd: #767676; --hd-ink: #fff; --sc-ink: #fff; --edge: #9a9a9a; background: #f6f6f6; } .seat.off .nm { color: #666; }
+.seat.done { --hd: #eef6f7; --hd-ink: #2c6e79; --sc-ink: #2c6e79; --edge: #b9d8dd; }
+.seat.att, .seat.near, .lseat.near { --edge: var(--danger); box-shadow: 0 0 0 1px var(--danger); }
+/* 범례 = 칸 머리 막대와 같은 꼬리표 + 인원 */
+.legend { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 9px; padding-top: 8px; border-top: 1px solid #e6e6e6; font-size: 10.5px; font-weight: bold; }
+.legend span { --hd: #f0f0f0; --hd-ink: #666; display: inline-flex; align-items: center; gap: 4px; padding: 0 6px; border-radius: 3px; background: var(--hd); color: var(--hd-ink); line-height: 19px; letter-spacing: -.3px; }
+.legend b { color: inherit; }
+.legend .k-ok { --hd-ink: #2a7a2a; }
+.legend .k-away { --hd: #b45400; --hd-ink: #fff; }
+.legend .k-prog { --hd: #c83a3c; --hd-ink: #fff; }
+.legend .k-lock { --hd: #8e2a2c; --hd-ink: #fff; }
+.legend .k-off { --hd: #767676; --hd-ink: #fff; }
+.legend .k-done { --hd: #eef6f7; --hd-ink: #2c6e79; }
+.legend .k-att { --hd: #fff; --hd-ink: #c13537; box-shadow: inset 0 0 0 1.5px var(--danger); }
+.p-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: 10px; }
+.sig { display: grid; gap: 6px; }
+/* 의심 신호 카드 (감독관 화면 proctor.html 과 같은 모양): 머리 막대(종류 · 상태) → 어느 자리 근처 → 세기와 자세한 내용.
+   머무는 신호는 빨간 막대, 지켜보는 중(pend)은 회색 막대 */
+.sig-row { --hd: #c83a3c; --hd-ink: #fff; --edge: #c83a3c; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: stretch;
+  border: 1px solid var(--edge); border-radius: 3px; background: #fff; overflow: hidden; }
+.sig-row > .chip.chip { grid-column: 1; display: flex; align-items: center; min-height: 24px; margin: 0; padding: 0 0 0 9px; border: 0; border-radius: 0;
+  background: var(--hd); color: var(--hd-ink); font-size: 11px; font-weight: bold; line-height: 1.3; }
+.sig-row > .who { grid-column: 2; display: block; padding: 0 9px 0 8px; background: var(--hd); color: var(--hd-ink); font-size: 11px; font-weight: bold;
+  line-height: 24px; text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sig-row p, .sig-row .p { grid-column: 1 / -1; order: 2; padding: 5px 9px 7px; font-size: 11.5px; line-height: 1.5; }
+.sig-row.warn { --hd: #b45400; --edge: #b45400; }
+.bars { display: inline-flex; align-items: flex-end; gap: 2px; height: 12px; vertical-align: -1px; margin-right: 4px; }
+.bars i { width: 3px; background: #d0d0d0; border-radius: 1px; } .bars i:nth-child(1) { height: 5px; } .bars i:nth-child(2) { height: 8px; } .bars i:nth-child(3) { height: 12px; }
+.bars[data-n="1"] i:nth-child(-n+1), .bars[data-n="2"] i:nth-child(-n+2), .bars[data-n="3"] i { background: var(--danger); }
+.tl { display: grid; }
+.tl li { display: grid; grid-template-columns: 52px minmax(0, 1fr); gap: 8px; padding: 5px 0; border-bottom: 1px solid #eee; font-size: 11.5px; line-height: 1.5; }
+.tl li:last-child { border-bottom: 0; padding-bottom: 0; }
+.tl time { color: #9c9c9c; font-variant-numeric: tabular-nums; }
+.tl .alert { color: var(--danger); } .tl .warn { color: var(--warn); }
+
+/* 시험 화면 (화면 이탈 체험) */
+.exam { position: relative; background: #fff; }
+.ex-top { display: flex; align-items: center; gap: 6px; min-height: 42px; padding: 0 14px; }
+.ex-top .ttl { font-size: 15px; font-weight: bold; color: #111; letter-spacing: -.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ex-top .time { display: inline-flex; align-items: center; gap: 5px; padding: 4px 8px; border: 1px solid #d2d2d2; border-radius: 5px; background: #fafafa; font-size: 12px; color: var(--ui-strong); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.ex-top .time b { font-size: 15px; color: #000; }
+.ex-line { height: 3px; background: linear-gradient(90deg, #dd4345 0 26%, #339933 26%); }
+.ex-body { display: grid; grid-template-columns: 96px minmax(0, 1fr); min-height: 300px; transition: filter .25s ease; }
+.ex-body.covered { filter: blur(9px); pointer-events: none; user-select: none; }
+.ex-nav { border-right: 1px solid #ccc; padding: 10px 12px; display: grid; align-content: start; gap: 4px; color: #1a4fb8; text-decoration: underline; position: relative; }
+.ex-nav .submit { position: absolute; left: 8px; right: 8px; bottom: 8px; padding: 6px 4px; text-align: center; text-decoration: none; background: #40CAFE; border: 1px solid #1498F3; border-radius: 5px; color: #333; font-weight: bold; }
+.ex-qs { display: grid; gap: 6px; padding: 6px; background: #f3f3f3; align-content: start; }
+.q { border: 1px dotted #9a9a9a; background: #fafafa; padding: 10px 14px 12px; }
+.q p { color: #222; font-size: 13px; margin-bottom: 6px; }
+.q p span { display: block; }
+.q label { display: flex; align-items: center; gap: 6px; padding: 1px 0; font-size: 13px; color: #222; cursor: pointer; }
+.q input[type="text"] { width: min(300px, 100%); height: 26px; border: 1px solid #999; padding: 0 6px; font: inherit; }
+.q input { accent-color: var(--site); }
+.ex-cover { position: absolute; inset: 45px 0 0 0; display: grid; place-items: center; padding: 14px; background: rgba(237, 237, 237, .72); }
+.ex-cover .box { width: min(380px, 100%); padding: 20px 22px 22px; text-align: center; background: #fff; border: 1px solid #a0a0a0; border-top: 3px solid var(--danger); box-shadow: 0 4px 16px rgba(0, 0, 0, .25); }
+.ex-cover .bang { width: 40px; height: 40px; margin: 0 auto 8px; border-radius: 50%; display: grid; place-items: center; background: var(--danger-bg); border: 1px solid #f0bcbc; color: var(--danger); font: bold 20px/1 var(--ui-font); }
+.ex-cover .t { font-size: 17px; font-weight: bold; color: var(--ui-strong); letter-spacing: -.5px; }
+.ex-cover .d { margin-top: 3px; }
+.meter { display: flex; justify-content: center; gap: 4px; margin: 12px 0 6px; }
+.meter i { width: 30px; height: 5px; background: #e6e6e6; } .meter i.on { background: var(--danger); }
+.ex-cover .cnt { margin-bottom: 12px; } .ex-cover .cnt b { color: var(--danger); }
+
+/* 시험 전 점검 + 도우미 창 (프로그램 차단 체험) */
+.check { display: grid; gap: 8px; padding: 10px; }
+.ck { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 10px; padding: 10px 12px; background: #fff; border: 1px solid var(--ui-line); border-radius: 5px; }
+.ck .m { width: 20px; height: 20px; margin-top: 1px; border-radius: 50%; border: 2px solid #c8c8c8; }
+.ck.ok .m { border-color: var(--ok); background: var(--ok) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 8.5l2.7 2.7L12 5.5' fill='none' stroke='%23fff' stroke-width='2'/%3E%3C/svg%3E") center / 14px no-repeat; }
+.ck.bad .m { border-color: var(--danger); background: var(--danger-bg); }
+.ck b.h { font-size: 14px; letter-spacing: -.5px; }
+.proglist { display: grid; gap: 5px; margin-top: 8px; }
+.proglist li { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border: 1px solid #e6e6e6; border-radius: 4px; background: #fafafa; }
+.proglist .nm { font-weight: bold; color: var(--ui-strong); white-space: nowrap; }
+.proglist .how { flex: 1; min-width: 0; color: #707070; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.proglist li.dead { opacity: .6; } .proglist li.dead .nm { text-decoration: line-through; }
+.term { background: #0C1416; color: #D5E1E3; }
+.term-bar { padding: 6px 14px; font: 12px/1.6 var(--ui-font); color: #9FB3B6; background: #152124; border-bottom: 1px solid #22353A; }
+.term pre { height: 132px; overflow: auto; padding: 10px 14px 12px; font: 12.5px/1.65 var(--mono); white-space: pre-wrap; word-break: break-all; }
+.term pre .k { color: #FF9A8F; } .term pre .g { color: #8FD6A0; }
+
+/* 시험장 신호 */
+.sigwrap { padding: 10px; display: grid; gap: 10px; }
+.sigwrap .sig-row > .chip.chip { padding-left: 11px; } .sigwrap .sig-row > .who { padding-right: 11px; }
+.sigwrap .sig-row p { padding: 6px 11px 8px; }
+.sigwrap .sig-row p { font-size: 12px; }
+.sg-base, .sg-pass { font-size: 11.5px; color: #707070; }
+.sg-base { margin-bottom: 8px; } .sg-pass { margin-top: 8px; }
+.sg-list { min-height: 204px; align-content: start; }
+.sg-empty { min-height: 204px; display: grid; place-items: center; text-align: center; color: #9c9c9c; }
+.sig-row.pend { --hd: #f0f0f0; --hd-ink: #666; --edge: #d2d2d2; background: #fafafa; }
+.sig-row.pend .bars[data-n="1"] i:nth-child(-n+1), .sig-row.pend .bars[data-n="2"] i:nth-child(-n+2), .sig-row.pend .bars[data-n="3"] i { background: #8a8a8a; }
+.sig-row.pend .who { font-weight: normal; }
+.sg-try { display: grid; gap: 10px; }
+.sg-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+.sg-btns button { margin-left: 0; }
+.try button:disabled { opacity: .5; cursor: default; transform: none; border-color: #A9C6CB; }
+.newtag { display: inline-block; margin-right: 4px; padding: 0 6px; border-radius: 3px; background: var(--danger); color: #fff; font-weight: bold; font-size: 11px; line-height: 17px; }
+.flow { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; margin-top: 16px; padding: 16px 16px 14px; background: #fff; border: 1px solid var(--line); border-radius: var(--r-lg); font-size: 14px; line-height: 1.45; }
+.flow li { position: relative; padding: 22px 12px 0 0; }
+.flow li::before { content: ""; position: absolute; left: 0; top: 0; width: 11px; height: 11px; border-radius: 50%; background: #fff; border: 3px solid var(--site); z-index: 1; }
+.flow li::after { content: ""; position: absolute; left: 11px; right: 0; top: 4.5px; height: 2px; background: linear-gradient(90deg, var(--site) 0 30%, #BFD6DA 30% 100%) 0 0 / 300% 100%; }
+.flow li:last-child::after { display: none; }
+.flow li:last-child::before { background: var(--danger); border-color: var(--danger); }
+.flow:hover li::after, .flow:focus-within li::after { animation: pulse 2.8s linear infinite; }
+.flow li:nth-child(2)::after { animation-delay: .5s; } .flow li:nth-child(3)::after { animation-delay: 1s; }
+@keyframes pulse { from { background-position: 100% 0; } to { background-position: -50% 0; } }
+.flow b { display: block; font-size: 14px; }
+.flow span { color: var(--muted); font-size: 13px; }
+
+/* 자리 찾기 (학생 PC 들이 잰 신호 세기로 가장 가까운 자리) — 교실 4×3, 가운데 통로 */
+.locwrap { padding: 10px; display: grid; gap: 10px; }
+.locwrap .ucard-h { flex-wrap: wrap; row-gap: 0; }   /* 좁으면 설명이 제목 아래로 내려간다 (제목은 한 줄) */
+.room-front { margin-bottom: 8px; padding: 3px 0; text-align: center; font-size: 11px; font-weight: bold; color: #707070; background: #e9e9e9; border-radius: 3px; }
+.room { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 14px minmax(0, 1fr) minmax(0, 1fr); grid-auto-rows: 1fr; gap: 6px; }
+.room > .lseat:nth-child(4n+3) { grid-column: 4; }
+/* 교실 자리: 감독관 화면 칸과 같은 머리 막대. 막대 오른쪽 = 그 자리 PC가 잰 세기, 아래 칸은 셀수록 붉게 */
+.lseat { --heat: 0; padding: 0; font: inherit; color: inherit; text-align: left; cursor: pointer;
+  background-image: linear-gradient(rgba(221, 67, 69, calc(var(--heat) * .2)), rgba(221, 67, 69, calc(var(--heat) * .2)));
+  transition: transform .12s ease, border-color .12s ease, box-shadow .12s ease; }
+.lseat:hover { transform: translateY(-1px); --edge: #9FB1B4; }
+.lseat.near:hover { --edge: var(--danger); }
+.lseat:active { transform: translateY(1px); }
+.lseat .nm { padding-bottom: 6px; }
+.lseat .ss { font-size: 10.5px; font-variant-numeric: tabular-nums; }
+.lseat .ss.wait { color: #737373; font-weight: normal; }
+.lseat .ss.db { color: var(--ui-strong); }
+.lseat .ss.nobt { color: #737373; font-weight: normal; }
+.lseat.maybe { --edge: var(--danger); border-style: dashed; }
+/* AI 글라스 표시 (교실 안에서만 — 한눈에 보기의 .guard .gl 설명 글과 이름이 같아 범위를 좁힌다) */
+.room .gl { position: absolute; width: 22px; height: 12px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 12'%3E%3Crect x='1.5' y='2' width='8.5' height='7.5' rx='3.2' fill='%23fff' stroke='%23dd4345' stroke-width='2'/%3E%3Crect x='14' y='2' width='8.5' height='7.5' rx='3.2' fill='%23fff' stroke='%23dd4345' stroke-width='2'/%3E%3Cpath d='M10 4.6q2-1.7 4 0' fill='none' stroke='%23dd4345' stroke-width='2'/%3E%3C/svg%3E") center / contain no-repeat; pointer-events: none; }
+.room .gl::after { content: ""; position: absolute; left: 50%; top: 50%; width: 30px; height: 30px; margin: -15px 0 0 -15px; border-radius: 50%; border: 2px solid rgba(221, 67, 69, .5); opacity: 0; animation: ring 1.5s ease-out 3; }
+.lseat .gl { top: 25px; right: 6px; }
+.room > .gl { left: 50%; top: 50%; transform: translate(-50%, -50%); }
+@keyframes ring { from { transform: scale(.35); opacity: .9; } to { transform: scale(1.5); opacity: 0; } }
+.locsig { min-height: 118px; align-content: start; }
+.locsig .sg-empty { min-height: 104px; }
+.sig .where { grid-column: 1 / -1; order: 1; padding: 6px 9px 0; font-size: 12.5px; font-weight: bold; line-height: 1.45; color: var(--ui-strong); }
+.sig .where .muted { display: block; font-size: 11px; font-weight: normal; color: #707070; }
+.sig .where .muted .sep { display: none; }
+.sig .where.muted { font-size: 11.5px; font-weight: normal; color: #707070; }
+
+/* ------------------------------------------------------------ 한눈에 보기: A 학생의 세 가지 시도 → 막는 기능 → 감독관 화면
+   처음 보일 때 신호가 줄마다 한 번 흐르고(4초 안에 끝남), 줄에 마우스를 올리면 다시 흐른다. */
+h1 .hl { color: var(--accent); }
+h2 .dim { color: var(--muted); }
+.dark h2 .dim { color: var(--on-dark-muted); }
+.lanes { display: grid; gap: 12px; }
+.lane, .lane-head { --cols: minmax(0, .92fr) 56px minmax(0, 1.18fr) 56px minmax(0, .9fr); }
+.lane-head { display: grid; grid-template-columns: var(--cols); margin: 30px 0 10px; padding: 0 15px 0 17px; font-size: 13px; font-weight: 800; color: var(--muted); }
+.lane-head span:nth-child(3) { color: var(--accent); }
+.lane { --d: 0s; display: grid; grid-template-columns: var(--cols); align-items: center;
+  padding: 12px 14px 12px 16px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); text-decoration: none; color: inherit;
+  transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease; }
+.lanes li:nth-child(2) .lane { --d: .45s; } .lanes li:nth-child(3) .lane { --d: .9s; }
+.lane:hover, .lane:focus-visible { transform: translateY(-2px); border-color: #9FB1B4; box-shadow: 0 16px 30px -22px rgba(16, 41, 45, .6); }
+.lane:active { transform: translateY(0); }
+.try-do { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 12px; align-items: center; }
+.try-do .n { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: var(--ink); color: #fff; font-weight: 800; font-size: 15px; }
+.try-do small { display: block; font-size: 13px; line-height: 1.4; font-weight: 700; color: var(--muted); }
+.try-do b { display: block; font-size: 1.05rem; line-height: 1.42; letter-spacing: -.02em; }
+.wire { position: relative; height: 2px; margin: 0 10px 0 8px; background: #9CC3CA; }
+.wire::before { content: ""; position: absolute; right: -3px; top: -5px; border-left: 9px solid #9CC3CA; border-top: 6px solid transparent; border-bottom: 6px solid transparent; }
+.wire::after { content: ""; position: absolute; left: 0; top: -4px; width: 10px; height: 10px; border-radius: 50%; background: var(--site); box-shadow: 0 0 0 4px rgba(60, 135, 148, .2); opacity: 0; }
+.guard { display: grid; gap: 3px; padding: 11px 14px; border: 1px solid #C9DDE0; border-radius: 10px; background: var(--accent-soft); }
+.guard .gk { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 800; color: var(--accent-deep); }
+.guard .gk::before { content: ""; width: 4px; height: 13px; background: var(--site); flex: none; }
+.guard .gl { font-size: 15px; line-height: 1.45; font-weight: 700; }
+.res { display: grid; gap: 5px; padding: 8px; border-radius: 8px; }
+.res .rk { display: none; font-size: 11px; font-weight: bold; color: #707070; }
+.res .seat > span { display: block; }
+.res .sig-row .p { font-size: 11px; }
+.lanes.run .lane .wire::after { animation: w1 2.4s var(--d) both; }
+.lanes.run .lane .wire + .guard + .wire::after { animation-name: w2; }
+.lanes.run .lane .guard { animation: hit 2.4s var(--d) both; }
+.lanes .lane:hover .wire::after, .lanes .lane:focus-visible .wire::after { animation: w1 2.4s infinite; }
+.lanes .lane:hover .wire + .guard + .wire::after, .lanes .lane:focus-visible .wire + .guard + .wire::after { animation-name: w2; }
+.lanes .lane:hover .guard, .lanes .lane:focus-visible .guard { animation: hit 2.4s infinite; }
+@keyframes w1 { 0% { left: 0; opacity: 0; } 6%, 38% { opacity: 1; } 44%, 100% { left: calc(100% - 10px); opacity: 0; } }
+@keyframes w2 { 0%, 48% { left: 0; opacity: 0; } 54%, 86% { opacity: 1; } 92%, 100% { left: calc(100% - 10px); opacity: 0; } }
+@keyframes hit { 0%, 40% { box-shadow: 0 0 0 0 rgba(60, 135, 148, 0); } 47% { box-shadow: 0 0 0 6px rgba(60, 135, 148, .24); } 70%, 100% { box-shadow: 0 0 0 0 rgba(60, 135, 148, 0); } }
+.like { display: flex; align-items: baseline; flex-wrap: wrap; gap: 6px 10px; margin: -4px 0 16px; font-size: 1.06rem; line-height: 1.5; font-weight: 700; }
+.like b { flex: none; padding: 1px 10px; border-radius: 99px; background: var(--accent-soft); color: var(--accent-deep); font-size: 13px; font-weight: 800; }
+.statement { margin-top: 40px; max-width: 30em; font-size: clamp(1.45rem, 1.5vw + .95rem, 2.25rem); line-height: 1.4; font-weight: 800; letter-spacing: -.03em; text-wrap: balance; }
+.statement mark { color: inherit; padding: 0 .06em; background: linear-gradient(transparent 60%, #BFE0E5 60% 94%, transparent 94%) 0 0 / 0 100% no-repeat;
+  transition: background-size .9s cubic-bezier(.2, .7, .2, 1); }
+.statement mark + mark { transition-delay: .45s; }
+.statement.lit mark { background-size: 100% 100%; }
+
+/* 보고서 + 소명 */
+.rep { padding: 10px; display: grid; gap: 10px; }
+.rep-stu { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; align-items: baseline; }
+.rep-stu .nm { font-size: 14px; font-weight: bold; color: var(--ui-strong); }
+.rep-stu .sc { font-weight: bold; color: var(--site); font-variant-numeric: tabular-nums; }
+.flags { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 5px; margin-top: 4px; }
+.ev { display: grid; gap: 7px; }
+.ev-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 7px 9px; border: 1px solid #e6e6e6; border-radius: 4px; background: #fafafa; }
+.ev-row .nm { font-weight: bold; color: var(--ui-strong); }
+.ev-row .st { flex: 1; min-width: 0; color: #707070; }
+
+/* ------------------------------------------------------------ 어두운 띠: 받는 것 / 받지 않는 것 */
+.dark { background: var(--dark); color: var(--on-dark); }
+.dark .lead { color: var(--on-dark-muted); }
+.two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0; margin-top: 36px; border-top: 1px solid #2A4950; }
+.two > div { padding: 26px 40px 4px 0; }
+.two > div + div { padding-left: 40px; padding-right: 0; border-left: 1px solid #2A4950; }
+.two h3 { font-size: 15px; font-weight: 700; color: var(--accent-on-dark); margin-bottom: 14px; }
+.two li { position: relative; padding: 11px 0 11px 30px; border-bottom: 1px solid #1F3C42; font-size: 1.05rem; line-height: 1.5; }
+.two li:last-child { border-bottom: 0; }
+.two li::before { content: ""; position: absolute; left: 2px; top: 1.05em; width: 14px; height: 8px; border: solid var(--accent-on-dark); border-width: 0 0 2.5px 2.5px; transform: rotate(-45deg); transform-origin: left top; }
+.two .no li::before { width: 14px; height: 0; border-width: 0 0 2.5px 0; border-color: #FF9A8F; transform: none; top: .95em; }
+.local { margin-top: 30px; padding: 16px 20px; border: 1px solid #2A4950; border-radius: var(--r); background: var(--dark-2); color: var(--on-dark); font-size: 16px; line-height: 1.6; max-width: 46em; }
+
+/* ------------------------------------------------------------ 하지 못하는 일 */
+.limits { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 40px; margin-top: 28px; border-top: 2px solid var(--ink); }
+.limits li { padding: 22px 0 22px; border-bottom: 1px solid var(--line); }
+.limits h3 { font-size: 1.14rem; line-height: 1.4; font-weight: 800; letter-spacing: -.02em; margin-bottom: 6px; }
+.limits p { font-size: 15.5px; line-height: 1.6; color: var(--muted); }
+.clue { margin-top: 26px; font-size: 1.12rem; font-weight: 700; }
+
+/* ------------------------------------------------------------ 시작하기 */
+.steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; margin-top: 32px; counter-reset: s; }
+.step { counter-increment: s; display: grid; grid-template-rows: auto 1fr; gap: 0; background: #fff; border: 1px solid var(--line); border-radius: var(--r-lg); overflow: hidden; }
+.step .txt { padding: 22px 22px 18px; }
+.step h3 { display: flex; gap: 10px; align-items: baseline; font-size: 1.14rem; line-height: 1.4; font-weight: 800; letter-spacing: -.02em; margin-bottom: 6px; }
+.step h3::before { content: counter(s); flex: none; width: 26px; height: 26px; display: grid; place-items: center; border-radius: 50%; background: var(--ink); color: #fff; font-size: 14px; font-weight: 800; transform: translateY(-1px); }
+.step p { font-size: 15.5px; line-height: 1.6; color: var(--muted); }
+.step .shot { align-self: end; margin: 0 22px 22px; border: 1px solid var(--ui-line); border-radius: 5px; overflow: hidden; }
+.step .term pre { height: auto; padding: 10px 12px; font-size: 11.5px; white-space: pre; overflow: hidden; }
+.step .ui { padding: 10px; background: #fff; display: grid; gap: 8px; }
+.file { display: flex; align-items: center; gap: 9px; padding: 8px 10px; border: 1px solid #e0e0e0; border-radius: 4px; background: #fafafa; }
+.file i { width: 22px; height: 26px; flex: none; border: 1.5px solid #8FA5A9; border-radius: 2px; background: linear-gradient(135deg, transparent 0 78%, #8FA5A9 78%) top right / 8px 8px no-repeat, #fff; }
+.file .nm { min-width: 0; font: 12px/1.4 var(--mono); color: var(--ui-strong); word-break: break-all; }
+.start .actions { margin-top: 32px; }
+
+/* ------------------------------------------------------------ 바닥글 */
+footer { background: var(--dark); color: var(--on-dark-muted); padding: 44px 0 48px; font-size: 14.5px; line-height: 1.7; }
+footer .wrap { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 32px; align-items: start; }
+footer .mark { color: #fff; margin-bottom: 12px; }
+footer nav { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px 24px; justify-self: end; }
+footer nav a { display: inline-flex; align-items: center; min-height: 44px; color: var(--on-dark); text-decoration: none; font-weight: 600;
+  background: linear-gradient(currentColor, currentColor) 0 calc(100% - 10px) / 0 1.5px no-repeat; transition: background-size .25s ease; }
+footer nav a:hover, footer nav a:focus-visible { background-size: 100% 1.5px; }
+
+/* ------------------------------------------------------------ 좁은 화면 */
+@container (max-width: 560px) {
+  .seats { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .p-row { grid-template-columns: 1fr; }
+  .p-top .hide-s { display: none; }
+  .ex-body { grid-template-columns: 1fr; } .ex-nav { display: none; }
+  .ex-top .hide-s { display: none; }
+  .p-top .time { padding: 0; border: 0; background: none; }
+}
+@container (max-width: 380px) {
+  .seats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .p-top { gap: 6px; padding: 0 10px; }
+  .proglist li { flex-wrap: wrap; } .proglist .how { flex-basis: 100%; order: 3; }
+  .p-row .ucard + .ucard, .legend { display: none; }
+  .room { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 8px minmax(0, 1fr) minmax(0, 1fr); gap: 4px; }
+  .lseat .sc { padding-left: 4px; } .lseat .ss { padding-right: 4px; } .lseat .nm, .lseat .dv { padding-left: 4px; padding-right: 4px; } .lseat .dv { margin: 0; }
+  .lseat .nm { font-size: 11px; } .lseat .ss small { display: none; }
+  .lseat .gl { top: 23px; right: 3px; width: 18px; height: 10px; }
+  .seats .seat .sc { grid-column: 1 / -1; } .seats .seat .mt { display: none; }   /* 가장 좁을 때: 막대에는 자리 번호만, 상태는 이름 아래 */
+  .seats .seat .ss { grid-area: mt; padding: 0 6px 5px; background: none; text-align: left; white-space: normal; line-height: 1.35; }
+  .seats .seat:is(.away, .prog, .lock, .off) .ss { color: var(--hd); }
+  .lseat:has(.ss.nobt) .sc { grid-column: 1 / -1; } .lseat .ss.nobt { grid-area: mt; background: none; text-align: left; padding: 0 4px 5px; white-space: normal; line-height: 1.35; }
+}
+@media (max-width: 1100px) {
+  :root { --gut: 28px; }
+  .split { gap: 36px; }
+  .hero .split { grid-template-columns: 1fr; gap: 36px; }
+  main > section.hero { align-items: start; }
+  .hero .lead { max-width: 40em; }
+  .facts { max-width: 760px; }
+  .nav-links { gap: 18px; font-size: 14px; }
+}
+@media (max-width: 940px) {
+  main > section { align-items: start; }
+  .split, .split.flip { grid-template-columns: 1fr; gap: 32px; }
+  .split.flip > .copy { order: 0; }
+  .limits { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .steps { grid-template-columns: 1fr; }
+  .step { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto; align-items: center; }
+  .step .shot { margin: 16px 22px 16px 0; align-self: center; }
+  .nav-links { display: none; position: absolute; left: 0; right: 0; top: var(--nav-h); height: calc(100vh - var(--nav-h)); height: calc(100dvh - var(--nav-h)); margin: 0; padding: 20px var(--gut) 32px; background: var(--bg); flex-direction: column; gap: 0; font-size: 20px; overflow: auto; }
+  .nav-links.open { display: flex; }
+  .nav-links a { padding: 16px 0; border-bottom: 1px solid var(--line); color: var(--ink); background: none; }
+  .nav-links a.btn, .nav-links a.btn:hover { margin-top: 24px; align-self: stretch; border: 1px solid var(--accent); color: #fff; background: var(--accent); }
+  .menu-btn { display: inline-flex; align-items: center; }
+  .nav .btn.sm { display: none; }
+  .nav-links a.btn.sm { display: inline-flex; min-height: 52px; font-size: 17px; }
+}
+@media (max-width: 900px) {
+  .lane-head { display: none; }
+  .lanes { margin-top: 26px; }
+  .lane { grid-template-columns: minmax(0, 1fr); padding: 14px; }
+  .res .rk { display: block; }
+  .wire { width: 2px; height: 18px; margin: 6px 0 8px 16px; }
+  .wire::before { right: auto; left: -5px; top: auto; bottom: -3px; border: 0; border-left: 6px solid transparent; border-right: 6px solid transparent; border-top: 8px solid #9CC3CA; }
+  .wire::after { display: none; }
+}
+@media (max-width: 640px) {
+  :root { --gut: 20px; }
+  body { font-size: 16px; }
+  main > section { padding: calc(var(--nav-h) + 28px) 0 44px; }
+  main > section.hero { padding: 26px 0 40px; }
+  .actions .btn { flex: 1 1 100%; }
+  .facts { grid-template-columns: 1fr; gap: 12px; }
+  .facts > div { display: grid; grid-template-columns: 84px minmax(0, 1fr); gap: 12px; align-items: baseline; }
+  .facts dt { font-size: 1.4rem; } .facts dd { margin: 0; }
+  .two { grid-template-columns: 1fr; } .two > div { padding: 22px 0 4px; } .two > div + div { padding-left: 0; border-left: 0; border-top: 1px solid #2A4950; }
+  .limits { grid-template-columns: 1fr; }
+  .flow { grid-template-columns: 1fr; gap: 0; padding: 14px 16px; }
+  .flow li { padding: 0 0 14px 24px; } .flow li:last-child { padding-bottom: 0; }
+  .flow li::before { top: 4px; }
+  .flow li::after { left: 4.5px; right: auto; top: 15px; bottom: 0; width: 2px; height: auto; background: #BFD6DA; animation: none !important; }
+  .step { grid-template-columns: 1fr; } .step .shot { margin: 0 22px 22px; }
+  button.ui-btn { min-height: 44px; } .try button { min-height: 44px; }
+  .step .term pre { font-size: 10.5px; }
+  .q label { min-height: 44px; } .q input[type="text"] { height: 44px; }
+  .try button { margin-left: 0; flex: 1 1 100%; }
+  .sg-btns button { flex: 1 1 calc(50% - 4px); padding: 0 8px; }
+  footer .wrap { grid-template-columns: 1fr; } footer nav { justify-self: start; width: 100%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+  .statement mark { background-size: 100% 100%; }
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+
+<header class="nav">
+  <div class="wrap">
+    <a class="mark" href="#top" aria-label="HUFS Test Agent 소개, 맨 위로"><i></i><span><span class="pre">HUFS</span> Test Agent</span></a>
+    <button class="menu-btn" id="menuBtn" type="button" aria-expanded="false" aria-controls="navLinks">메뉴</button>
+    <nav class="nav-links" id="navLinks" aria-label="소개 페이지 메뉴">
+      <a href="#leave">화면 이탈 방지</a>
+      <a href="#block">프로그램 차단</a>
+      <a href="#signal">기기 탐지</a>
+      <a href="#record">기록과 소명</a>
+      <a href="#start">시작하기</a>
+      <a class="btn sm" href="proctor.html">감독관 화면 열기</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+
+<!-- ================================================================ 첫 화면 -->
+<section class="hero" id="top">
+  <div class="wrap split">
+    <div class="copy" data-enter>
+      <p class="eyebrow">eClass 시험 감독 도구 · 2026 AI 캠퍼스 바이브코딩 경진대회 출품작</p>
+      <h1>감독관이 못&nbsp;보는 <span class="hl">세&nbsp;곳</span>을 지켜봅니다</h1>
+      <p class="lead">시험 중에 AI를 몰래 쓰는 길은 셋입니다. 다른 창, 몰래 켜 둔 프로그램, AI 글라스 같은 다른 기기. HUFS Test Agent는 이 세 곳에서 생긴 일을 감독관 화면 하나에 모아 보여 줍니다.</p>
+      <div class="actions">
+        <a class="btn" href="proctor.html">감독관 화면 열기</a>
+        <a class="btn line" href="#story">어떻게 막는지 보기</a>
+      </div>
+      <dl class="facts">
+        <div><dt>약 2초</dt><dd>금지 프로그램이 켜진 뒤 꺼지기까지</dd></div>
+        <div><dt>12MB</dt><dd>설치 없이 실행하는 도우미 프로그램 파일 하나</dd></div>
+        <div><dt>81개</dt><dd>수험자 흐름 자동 점검에서 통과한 항목</dd></div>
+      </dl>
+    </div>
+
+    <div class="frame" data-enter-frame role="img" aria-label="감독관 화면: 자리별 현황 12자리 가운데 금지 프로그램, 잠김, 접속 끊김, 제출이 색으로 표시되고, 어느 자리 근처인지까지 적힌 시험장 신호와 실시간 기록이 아래에 보입니다.">
+      <div class="frame-bar" aria-hidden="true"><i></i><i></i><i></i><span>localhost:8780/proctor.html</span></div>
+      <div class="ui" aria-hidden="true">
+        <div class="p-top">
+          <span class="wm"><i></i><span><span class="pre">HUFS</span> Test Agent</span></span>
+          <span class="ttl hide-s">자료구조 기말고사</span>
+          <span class="chip ok">시험 중</span>
+          <span class="sp"></span>
+          <span class="time"><small class="hide-s">남은 시간</small>37:12</span>
+          <span class="ui-btn hide-s">+5분</span>
+          <span class="ui-btn danger">시험 종료</span>
+        </div>
+        <div class="p-body">
+          <div class="ucard">
+            <div class="ucard-h">자리별 현황 <small>칸을 누르면 답안과 기록을 봅니다</small></div>
+            <div class="ucard-b">
+              <div class="seats">
+                <div class="seat ok"><div class="sc">A-1</div><div class="ss">시험 중</div><div class="nm">김시연</div><div class="mt">답 4/6</div></div>
+                <div class="seat ok"><div class="sc">A-2</div><div class="ss">시험 중</div><div class="nm">이도윤</div><div class="mt">답 5/6</div></div>
+                <div class="seat prog"><div class="sc">A-3</div><div class="ss">금지 프로그램</div><div class="nm">박서준</div><div class="mt">ChatGPT 실행 중</div></div>
+                <div class="seat lock"><div class="sc">A-4</div><div class="ss">잠김</div><div class="nm">최하린</div><div class="mt">화면 밖 12초</div></div>
+                <div class="seat lock"><div class="sc">A-5</div><div class="ss">잠김</div><div class="nm">정우진</div><div class="mt">이탈 2회</div></div>
+                <div class="seat ok"><div class="sc">A-6</div><div class="ss">시험 중</div><div class="nm">강지호</div><div class="mt">답 3/6</div></div>
+                <div class="seat ok"><div class="sc">B-1</div><div class="ss">시험 중</div><div class="nm">윤서아</div><div class="mt">답 4/6</div></div>
+                <div class="seat off"><div class="sc">B-2</div><div class="ss">접속 끊김</div><div class="nm">임준서</div><div class="mt">답 2/6</div></div>
+                <div class="seat done"><div class="sc">B-3</div><div class="ss">제출</div><div class="nm">한예린</div><div class="mt">답 6/6</div></div>
+                <div class="seat ok near"><div class="sc">B-4</div><div class="ss">시험 중</div><div class="nm">오민재</div><div class="mt">답 3/6</div><div class="dv">근처에 무선 이어폰</div></div>
+                <div class="seat ok"><div class="sc">B-5</div><div class="ss">시험 중</div><div class="nm">서지유</div><div class="mt">답 5/6</div></div>
+                <div class="seat ok"><div class="sc">B-6</div><div class="ss">시험 중</div><div class="nm">신태윤</div><div class="mt">답 4/6</div></div>
+              </div>
+              <div class="legend">
+                <span class="k-ok">시험 중 <b>7</b></span><span class="k-prog">금지 프로그램 <b>1</b></span><span class="k-lock">잠김 <b>2</b></span>
+                <span class="k-off">접속 끊김 <b>1</b></span><span class="k-done">제출 <b>1</b></span><span class="k-att">확인 필요 <b>5</b></span>
+              </div>
+            </div>
+          </div>
+          <div class="p-row">
+            <div class="ucard">
+              <div class="ucard-h">시험장 신호 <small>감시 중</small></div>
+              <div class="ucard-b sig">
+                <div class="sig-row"><span class="chip danger">무선 이어폰 의심</span><span class="who">시험 중 새로 켜짐</span>
+                  <p><span class="bars" data-n="3"><i></i><i></i><i></i></span>가까움 · 약 2m 안 · B-4 자리 근처 · 41초째 머무는 중</p></div>
+                <div class="sig-row warn"><span class="chip warn">핫스팟일 수 있음</span><span class="who">임의 주소</span>
+                  <p><span class="bars" data-n="2"><i></i><i></i><i></i></span>중간 · 약 2~6m · 30초째 머무는 중</p></div>
+              </div>
+            </div>
+            <div class="ucard">
+              <div class="ucard-h">실시간 기록 <small>주의·경고</small></div>
+              <ul class="ucard-b tl">
+                <li><time>14:12:07</time><span><b>박서준</b> <span class="alert">금지 프로그램 실행: ChatGPT (chatgpt.exe) → 자동 종료</span></span></li>
+                <li><time>14:11:52</time><span><b>최하린</b> <span class="alert">시험 화면을 벗어남 (다른 창·프로그램으로 이동) · 1회째 → 시험 화면 잠금</span></span></li>
+                <li><time>14:10:31</time><span><b>정우진</b> <span class="alert">시험 화면을 벗어남 (전체 화면 해제) · 2회째 → 시험 화면 잠금</span></span></li>
+                <li><time>14:09:40</time><span><b>오민재</b> <span class="alert">답안이 타이핑 없이 입력됨</span></span></li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================================================================ 한눈에 보기: A 학생 이야기 -->
+<section id="story">
+  <div class="wrap">
+    <h2><span class="kicker">한눈에 보기</span>A 학생이 시험 중에 AI를 쓰려고 하면</h2>
+    <p class="lead">세 가지 길을 차례로 시도해 봅니다. 길마다 막는 기능이 하나씩 있고, 결과는 모두 감독관 화면에 모입니다.</p>
+    <div class="lane-head" aria-hidden="true"><span>A 학생이 하는 일</span><span></span><span>막는 기능</span><span></span><span>감독관 화면에 뜨는 것</span></div>
+    <ol class="lanes" id="lanes">
+      <li><a class="lane" href="#leave" aria-label="1. 탭을 바꿔 AI 사이트를 열면, 화면 이탈 방지가 문제를 가리고 시험 화면을 잠그며 감독관 화면에 잠김이 뜹니다. 자세히 보기">
+        <span class="try-do" aria-hidden="true"><span class="n">1</span><span><small>A 학생이</small><b>탭을 바꿔 AI 사이트를 엽니다</b></span></span>
+        <span class="wire" aria-hidden="true"></span>
+        <span class="guard" aria-hidden="true"><span class="gk">화면 이탈 방지</span><span class="gl">고개를 돌리면 저절로 덮이는 시험지처럼, 문제가 바로 가려지고 잠깁니다</span></span>
+        <span class="wire" aria-hidden="true"></span>
+        <span class="ui res" aria-hidden="true"><span class="rk">감독관 화면</span>
+          <span class="seat lock"><span class="sc">A-4</span><span class="ss">잠김</span><span class="nm">A 학생</span><span class="mt">화면 이탈 1회</span></span></span>
+      </a></li>
+      <li><a class="lane" href="#block" aria-label="2. 몰래 켜 둔 AI 프로그램을 쓰면, 프로그램 차단이 바로 끄고 감독관 화면에 기록됩니다. 자세히 보기">
+        <span class="try-do" aria-hidden="true"><span class="n">2</span><span><small>그래서</small><b>몰래 켜 둔 AI 프로그램을 씁니다</b></span></span>
+        <span class="wire" aria-hidden="true"></span>
+        <span class="guard" aria-hidden="true"><span class="gk">프로그램 차단</span><span class="gl">시험 전에는 가방 검사, 시험 중에 꺼낸 쪽지는 바로 압수합니다</span></span>
+        <span class="wire" aria-hidden="true"></span>
+        <span class="ui res" aria-hidden="true"><span class="rk">감독관 화면</span>
+          <span class="seat prog"><span class="sc">A-4</span><span class="ss">금지 프로그램</span><span class="nm">A 학생</span><span class="mt">ChatGPT 자동 종료</span></span></span>
+      </a></li>
+      <li><a class="lane" href="#signal" aria-label="3. AI 글라스를 쓰면, 기기 탐지가 시험 중 새로 켜진 신호를 잡아 감독관에게 알리고, 학생 PC들이 잰 신호 세기로 어느 자리 근처인지 보여 줍니다. 자세히 보기">
+        <span class="try-do" aria-hidden="true"><span class="n">3</span><span><small>그래서</small><b>AI 글라스를 쓰고 들어옵니다</b></span></span>
+        <span class="wire" aria-hidden="true"></span>
+        <span class="guard" aria-hidden="true"><span class="gk">기기 탐지</span><span class="gl">교실의 무선 신호를 듣는 귀가 시험 중 새로 켜진 기기를 알아챕니다</span></span>
+        <span class="wire" aria-hidden="true"></span>
+        <span class="ui res" aria-hidden="true"><span class="rk">감독관 화면</span>
+          <span class="sig-row"><span class="chip danger">AI 글라스 의심</span><span class="who">시험 중 새로 켜짐</span>
+            <span class="p"><span class="bars" data-n="2"><i></i><i></i><i></i></span>중간 · 약 2~6m · A-4 자리 근처</span></span></span>
+      </a></li>
+    </ol>
+  </div>
+</section>
+
+<!-- ================================================================ 1. 화면 이탈 방지 -->
+<section id="leave">
+  <div class="wrap split flip">
+    <div class="copy">
+      <h2><span class="kicker">화면 이탈 방지</span>화면을 벗어나는 순간 문제를 가립니다</h2>
+      <p class="like"><b>쉽게 말하면</b>고개를 돌리면 저절로 덮이고, 감독관이 와야 다시 펼쳐지는 시험지입니다.</p>
+      <p class="lead">시험은 전체 화면으로 봅니다. 다른 탭이나 프로그램으로 가거나 전체 화면을 풀면 문제가 바로 가려지고 시험 화면이 잠깁니다. 감독관 화면에는 횟수와 시간이 뜹니다.</p>
+      <ul class="points">
+        <li>봐주는 횟수는 없습니다. 한 번이라도 벗어나면 잠기고, 감독관이 확인하고 풀어야 이어집니다.</li>
+        <li>벗어난 시간은 학생 화면이 아니라 서버가 잽니다.</li>
+        <li>붙여넣기는 막고, 타이핑 없이 한 번에 들어온 답은 따로 알립니다.</li>
+      </ul>
+    </div>
+
+    <div class="frame" id="leaveDemo">
+      <div class="frame-bar" aria-hidden="true"><i></i><i></i><i></i><span>localhost:8780/exam.html</span></div>
+      <div class="ui exam">
+        <div class="ex-top">
+          <span class="ttl">자료구조 기말고사</span><span class="sp"></span>
+          <span class="chip ok hide-s">도우미 연결됨</span>
+          <span class="chip" id="lvChip">화면 이탈 0회</span>
+          <span class="time"><span class="hide-s">남은 시간 </span><b>37:12</b></span>
+        </div>
+        <div class="ex-line"></div>
+        <div class="ex-body" id="lvBody">
+          <div class="ex-nav" aria-hidden="true"><span>1.</span><span>2.</span><span>3.</span><span>4.</span><span>5.</span><span>6.</span><span class="submit">제출</span></div>
+          <div class="ex-qs">
+            <fieldset class="q" style="margin:0">
+              <p>1. 다음 중 운영체제(OS)의 역할로 알맞지 않은 것은?<span>(2 점)</span></p>
+              <label><input type="radio" name="q1"> 1) 프로세스 관리</label>
+              <label><input type="radio" name="q1"> 2) 메모리 관리</label>
+              <label><input type="radio" name="q1"> 3) 파일 시스템 관리</label>
+              <label><input type="radio" name="q1"> 4) 웹 페이지 디자인</label>
+            </fieldset>
+            <div class="q">
+              <p><label for="q5" style="display:block;padding:0">5. 10진수 13을 2진수로 쓰시오.<span>(3 점)</span></label></p>
+              <input type="text" id="q5" autocomplete="off">
+            </div>
+          </div>
+        </div>
+        <div class="ex-cover" id="lvCover" hidden>
+          <div class="box" role="group" aria-live="assertive">
+            <div class="bang" aria-hidden="true">!</div>
+            <p class="t" id="lvTitle">시험 화면이 잠겼습니다</p>
+            <p class="d" id="lvText">시험 화면을 벗어났습니다. 감독관이 확인하고 풀어 주면 계속할 수 있습니다.</p>
+            <button class="ui-btn primary" id="lvBack" type="button">감독관이 잠금 해제 (체험)</button>
+          </div>
+        </div>
+      </div>
+      <div class="try">
+        <span>이 탭을 잠깐 떠났다가 돌아와 보세요. 실제 시험 화면처럼 바로 가려지고 잠깁니다.</span>
+        <button type="button" id="lvTry">다른 창으로 가 보기</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================================================================ 2. 백그라운드 프로그램 차단 -->
+<section id="block">
+  <div class="wrap split">
+    <div class="copy">
+      <h2><span class="kicker">백그라운드 프로그램 차단</span>몰래 켜 둔 프로그램을 찾아서 끕니다</h2>
+      <p class="like"><b>쉽게 말하면</b>시험 전에는 가방 검사, 시험 중에 꺼낸 쪽지는 바로 압수입니다.</p>
+      <p class="lead">학생 PC에서 도우미 프로그램을 실행합니다. 시험 전에는 켜져 있는 금지 프로그램을 보여 주고, 시험 중에 새로 켜지면 바로 끄고 기록합니다.</p>
+      <ul class="points">
+        <li>기본 목록은 20개 항목입니다. AI 프로그램, 원격 제어, 화면 녹화, 메신저.</li>
+        <li>파일 이름을 바꿔도 파일 속 원본 이름으로 알아봅니다.</li>
+        <li>브라우저 창 제목에 AI 사이트가 보이면 끄지 않고 알립니다.</li>
+      </ul>
+    </div>
+
+    <div class="frame" id="blockDemo">
+      <div class="frame-bar" aria-hidden="true"><i></i><i></i><i></i><span>localhost:8780/exam.html</span></div>
+      <div class="ui check">
+        <div class="ck ok"><span class="m" aria-hidden="true"></span><div><b class="h">도우미 프로그램</b><p>연결됨</p></div></div>
+        <div class="ck bad" id="bkCard"><span class="m" aria-hidden="true"></span>
+          <div>
+            <b class="h">금지 프로그램</b>
+            <p id="bkLine" aria-live="polite">금지 프로그램 3개가 켜져 있습니다. 모두 꺼야 시험을 시작할 수 있습니다.</p>
+            <ul class="proglist" id="bkList">
+              <li data-name="카카오톡" data-exe="KakaoTalk.exe"><span class="chip">메신저</span><span class="nm">카카오톡</span><span class="how">실행 파일 이름</span><button class="ui-btn" type="button" aria-label="카카오톡 종료">종료</button></li>
+              <li data-name="ChatGPT" data-exe="chatgpt.exe"><span class="chip">AI 프로그램</span><span class="nm">ChatGPT</span><span class="how">실행 파일 이름</span><button class="ui-btn" type="button" aria-label="ChatGPT 종료">종료</button></li>
+              <li data-name="AnyDesk" data-exe="notes.exe"><span class="chip">원격 제어</span><span class="nm">AnyDesk</span><span class="how">이름을 바꾼 파일 (원래 이름 anydesk.exe)</span><button class="ui-btn" type="button" aria-label="AnyDesk 종료">종료</button></li>
+            </ul>
+          </div>
+        </div>
+      </div>
+      <div class="term">
+        <div class="term-bar" aria-hidden="true">HUFS Test Agent - 시험 도우미 프로그램</div>
+        <pre id="bkLog" tabindex="0" aria-label="도우미 프로그램 창에 찍힌 기록"></pre>
+      </div>
+      <div class="try">
+        <span id="bkHint">[종료]를 눌러 보세요. 도우미 프로그램이 끄고 기록합니다.</span>
+        <button type="button" id="bkReset" hidden>처음부터 다시 하기</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================================================================ 3. 기기 탐지 (블루투스·와이파이 신호) -->
+<section id="signal">
+  <div class="wrap split flip">
+    <div class="copy">
+      <h2><span class="kicker">기기 탐지</span>AI 글라스와 휴대폰은 신호로 찾습니다</h2>
+      <p class="like"><b>쉽게 말하면</b>교실의 무선 신호를 듣는 귀입니다.</p>
+      <p class="lead">감독관 노트북이 시험장의 블루투스와 와이파이 신호를 듣습니다. AI 글라스는 신호에 실린 제조사 번호로, 무선 이어폰은 휴대폰을 찾는 연결 신호로, 핫스팟은 새로 생긴 와이파이 이름으로 알아봅니다.</p>
+      <ul class="points">
+        <li>10초마다 한 번 듣습니다. 가까우면 2번, 멀면 6번 이어서 잡혀야 알리고, 스쳐 가는 신호는 버립니다.</li>
+        <li>시험 시작 때 있던 신호는 빼고, 그 뒤에 새로 켜진 기기부터 알립니다.</li>
+        <li>듣기만 합니다. 기기에 연결하거나 방해 전파를 쏘지 않습니다.</li>
+      </ul>
+    </div>
+
+    <div>
+      <div class="frame" id="sigDemo">
+        <div class="frame-bar" aria-hidden="true"><i></i><i></i><i></i><span>localhost:8780/proctor.html</span></div>
+        <div class="ui sigwrap">
+          <div class="ucard">
+            <div class="ucard-h">시험장 신호 <small>감시 중 · 착석 기준선 완료</small></div>
+            <div class="ucard-b">
+              <p class="sg-base">착석 때 있던 신호: 와이파이 31개 · 휴대폰류 블루투스 9개 · 이어폰·글라스 0개</p>
+              <div class="sig sg-list" id="sgList"></div>
+              <p class="sg-pass" id="sgPass" hidden></p>
+            </div>
+          </div>
+        </div>
+        <div class="try sg-try">
+          <span id="sgHint" aria-live="polite">시험 중에 기기를 켜 보세요. 실제로는 10초마다 듣고, 여기서는 빠르게 보여 줍니다.</span>
+          <div class="sg-btns">
+            <button type="button" data-dev="glasses">AI 글라스 켜기</button>
+            <button type="button" data-dev="earbuds">무선 이어폰 꺼내기</button>
+            <button type="button" data-dev="hotspot">휴대폰 핫스팟 켜기</button>
+            <button type="button" data-dev="pass">복도를 지나가는 이어폰</button>
+            <button type="button" id="sgReset" hidden>처음으로</button>
+          </div>
+        </div>
+      </div>
+      <ol class="flow" tabindex="0" aria-label="신호를 거르는 순서">
+        <li><b>빈 교실에서 듣기</b><span>60초 동안 원래 있던 신호를 적어 둡니다</span></li>
+        <li><b>앉은 뒤 한 번 더</b><span>시험 시작 때 다시 적어 둡니다</span></li>
+        <li><b>계속 잡히는지 보기</b><span>잠깐 지나간 신호는 버립니다</span></li>
+        <li><b>감독관 알림</b><span>새로 켜진 것부터 알립니다</span></li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<!-- ================================================================ 3-2. 자리 찾기 (학생 PC 들이 잰 신호 세기) -->
+<section id="locate">
+  <div class="wrap split">
+    <div class="copy">
+      <h2><span class="kicker">자리 찾기</span>어느 자리 근처인지는 학생 PC들이 함께 찾습니다</h2>
+      <p class="like"><b>쉽게 말하면</b>교실 곳곳의 귀가 "여기서 제일 크게 들려요" 하고 손을 드는 것입니다.</p>
+      <p class="lead">감독관 노트북은 기기가 켜진 것은 알아도 어느 자리인지는 모릅니다. 그래서 시험 중인 학생 PC의 도우미 프로그램이 그 기기 하나의 신호 세기를 재서 보냅니다. 신호는 가까울수록 세니, 가장 세게 들은 PC의 자리가 기기에서 가장 가깝습니다.</p>
+      <ul class="points">
+        <li>가장 센 자리가 다음 자리보다 6dB 이상 세면 '그 자리 근처', 차이가 작으면 두 자리를 함께 보여 줍니다.</li>
+        <li>학생 PC는 감독관 노트북이 잡은 그 기기의 세기만 보냅니다. 주변 기기·와이파이의 이름과 목록은 보내지 않습니다.</li>
+        <li>판정이 아니라 가 볼 자리를 알려 줍니다. 확인은 감독관이 자리에 가서 합니다.</li>
+      </ul>
+    </div>
+
+    <div class="frame" id="locDemo">
+      <div class="frame-bar" aria-hidden="true"><i></i><i></i><i></i><span>localhost:8780/proctor.html</span></div>
+      <div class="ui locwrap">
+        <div class="ucard">
+          <div class="ucard-h">자리별 현황 <small>숫자는 그 자리 PC가 잰 신호 세기</small></div>
+          <div class="ucard-b">
+            <div class="room-front" aria-hidden="true">앞 · 교탁 (감독관 노트북)</div>
+            <div class="room" id="locRoom" role="group" aria-label="교실 자리 12개. 자리를 누르면 그 자리에서 AI 글라스를 켭니다."></div>
+          </div>
+        </div>
+        <div class="ucard">
+          <div class="ucard-h">시험장 신호 <small>감시 중</small></div>
+          <div class="ucard-b sig locsig" id="locSig"></div>
+        </div>
+      </div>
+      <div class="try sg-try">
+        <span id="locHint" aria-live="polite">자리를 눌러 그 자리에서 AI 글라스를 켜 보세요. 학생 PC들이 세기를 재서 가장 가까운 자리를 찾습니다.</span>
+        <div class="sg-btns">
+          <button type="button" id="locMid">두 자리 사이(통로)에서 켜기</button>
+          <button type="button" id="locReset" hidden>처음으로</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================================================================ 4. 기록과 소명 -->
+<section id="record">
+  <div class="wrap split flip">
+    <div class="copy">
+      <h2><span class="kicker">기록과 소명</span>기록은 감독관에게, 해명할 자료는 학생 손에</h2>
+      <p class="like"><b>쉽게 말하면</b>차에 달린 블랙박스입니다. 영상은 학생에게 있고, 낼지는 학생이 정합니다.</p>
+      <p class="lead">시험이 끝나면 학생별 단서를 모은 감독 보고서가 나옵니다. 억울하게 의심받은 학생은 자기 PC에 남은 화면 기록과 답안 타이핑 이력을 골라 내서 해명(소명)할 수 있습니다.</p>
+      <ul class="points">
+        <li>감독관이 소명을 요청하면 학생이 직접 골라 제출합니다. 거부할 수도 있습니다.</li>
+        <li>보고서는 인쇄하거나 PDF로 저장하고, 기록은 CSV로 내려받습니다.</li>
+        <li>모든 표시는 감독관이 확인할 단서이며, 부정행위의 증거가 아닙니다.</li>
+      </ul>
+    </div>
+
+    <div class="frame" id="recordDemo">
+      <div class="frame-bar" aria-hidden="true"><i></i><i></i><i></i><span>localhost:8780/report.html</span></div>
+      <div class="ui rep">
+        <div class="ucard">
+          <div class="ucard-h">감독 보고서 <small>자료구조 기말고사 · 응시 12명 · 확인 필요 3명</small></div>
+          <div class="ucard-b rep-stu">
+            <span class="nm">정우진 <span style="font-weight:normal;color:#707070">202612345 · 자리 A-5</span></span><span class="sc">12 / 12점</span>
+            <div class="flags">
+              <span class="chip danger">화면 이탈 2회 · 합계 18초 (벗어날 때마다 잠김)</span>
+              <span class="chip danger">금지 프로그램 2건</span>
+              <span class="chip warn">시험 중 다른 창 2회</span>
+              <span class="chip warn">붙여넣기 시도 1회</span>
+            </div>
+          </div>
+        </div>
+        <div class="ucard">
+          <div class="ucard-h">소명 자료 제출 <small>학생 화면 · 사유: 화면 이탈 3회</small></div>
+          <div class="ucard-b ev" id="evList">
+            <div class="ev-row"><span class="nm">답안 타이핑 이력</span><span class="st" aria-live="polite">이 브라우저에만 저장돼 있습니다</span><button class="ui-btn primary" type="button" data-done="제출됨 · 1 KB">제출</button></div>
+            <div class="ev-row"><span class="nm">화면 기록</span><span class="st" aria-live="polite">이 PC의 'HUFS 시험 소명자료' 폴더에 있습니다</span><button class="ui-btn primary" type="button" data-done="제출됨 · 66 KB">제출</button></div>
+            <div class="ev-row"><span class="st">제출하지 않아도 됩니다. 원치 않으면 거부할 수 있습니다.</span><button class="ui-btn" type="button" id="evReset" hidden>되돌리기</button></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================================================================ 5. 받는 것 / 받지 않는 것 -->
+<section id="privacy" class="dark">
+  <div class="wrap">
+    <h2><span class="kicker">개인 정보</span>감시 프로그램 아닌가요? <span class="dim">아닙니다.</span></h2>
+    <p class="lead">시험 감독에 필요한 만큼만 받고, 카메라와 마이크는 쓰지 않습니다. 학생도 입장하기 전에 응시 안내에서 감독관에게 기록되는 것과 가지 않는 것을 확인합니다.</p>
+    <div class="two">
+      <div>
+        <h3>감독 서버가 받는 것</h3>
+        <ul>
+          <li>학번·이름·자리, 답안과 제출 시각</li>
+          <li>시험 화면을 벗어난 횟수와 시간, 붙여넣기 시도</li>
+          <li>금지 목록에 걸린 프로그램의 이름과 창 제목</li>
+          <li>시험 중 시험 화면 대신 앞에 둔 창의 이름과 제목</li>
+          <li>시험장 주변 기기의 블루투스·와이파이 신호</li>
+          <li>의심 기기가 잡혔을 때, 학생 PC가 잰 그 기기의 신호 세기</li>
+        </ul>
+      </div>
+      <div class="no">
+        <h3>받지 않는 것</h3>
+        <ul>
+          <li>키보드 입력</li>
+          <li>화면과 웹캠 영상</li>
+          <li>켜져 있는 다른 프로그램의 목록</li>
+          <li>파일과 통신 내용</li>
+          <li>학생 PC 주변 기기·와이파이의 이름과 목록</li>
+          <li>비밀번호. 묻지 않습니다</li>
+        </ul>
+      </div>
+    </div>
+    <p class="local">화면 기록과 답안 타이핑 이력은 학생 PC에만 남습니다. 학생이 소명을 위해 직접 제출할 때만 서버로 올라갑니다.</p>
+  </div>
+</section>
+
+<!-- ================================================================ 6. 하지 못하는 일 -->
+<section id="limits">
+  <div class="wrap">
+    <h2><span class="kicker">한계</span>다 막을 수 있나요? <span class="dim">아직은 아닙니다.</span></h2>
+    <ul class="limits">
+      <li><h3>꺼진 무선은 보이지 않습니다</h3><p>블루투스를 끄고 LTE만 쓰는 휴대폰은 신호로 찾을 수 없습니다.</p></li>
+      <li><h3>자리는 '근처'까지만 압니다</h3><p>학생 PC들이 잰 신호 세기로 가장 가까운 자리를 보여 주지만, 옆자리와 헷갈릴 수 있습니다. 블루투스가 없는 PC는 비교에서 빠집니다. 마지막 확인은 감독관이 합니다.</p></li>
+      <li><h3>실물 AI 글라스로는 아직 못 해 봤습니다</h3><p>제조사 번호와 이름 규칙으로 가려내며, 실제 글라스로 확인하는 일이 남았습니다.</p></li>
+      <li><h3>도우미 프로그램은 Windows 전용입니다</h3><p>다른 운영체제 학생이 있으면 시험 설정에서 도우미 필수를 꺼야 합니다.</p></li>
+      <li><h3>입장은 본인 확인이 아닙니다</h3><p>학번과 이름만 받습니다. 실제 도입에는 eClass 로그인 연결이 필요합니다.</p></li>
+      <li><h3>화면 밖은 막지 못합니다</h3><p>듀얼 모니터, 가상 머신, 휴대폰으로 화면을 찍는 일에는 사람의 감독이 필요합니다.</p></li>
+    </ul>
+    <p class="statement" id="clue">그래서 이 도구는 감독관을 <mark>대신하지&nbsp;않고</mark>, 감독관이 <mark>볼&nbsp;곳을 알려&nbsp;줍니다</mark>.</p>
+  </div>
+</section>
+
+<!-- ================================================================ 7. 시작하기 -->
+<section id="start" class="start">
+  <div class="wrap">
+    <h2><span class="kicker">시작하기</span>시험 한 번을 여는 세 단계</h2>
+    <ol class="steps">
+      <li class="step">
+        <div class="txt"><h3>감독 서버를 켭니다</h3><p>감독관 노트북에서 run_server.bat을 실행하면 학생 접속 주소가 나옵니다.</p></div>
+        <div class="shot term" aria-hidden="true"><pre>HUFS Test Agent - 감독 서버
+ 감독관 화면  http://localhost:8780/proctor.html
+ 학생 접속    http://192.168.0.5:8780/</pre></div>
+      </li>
+      <li class="step">
+        <div class="txt"><h3>문항과 조건을 정합니다</h3><p>감독관 화면의 [문항 편집]과 [시험 설정]에서 문항, 시간, 금지 프로그램을 고릅니다.</p></div>
+        <div class="shot ui" aria-hidden="true">
+          <div style="display:flex;gap:6px;flex-wrap:wrap"><span class="ui-btn">문항 편집</span><span class="ui-btn">시험 설정</span><span class="ui-btn primary">시험 시작</span></div>
+          <div><b>6</b>문항 · 총 <b>17</b>점 · 50분 · 화면 이탈 시 바로 잠금</div>
+        </div>
+      </li>
+      <li class="step">
+        <div class="txt"><h3>학생이 도우미를 받아 실행합니다</h3><p>시험 사이트에서 받은 파일을 실행하면 점검이 시작되고, 감독관이 [시험 시작]을 누릅니다.</p></div>
+        <div class="shot ui" aria-hidden="true">
+          <div class="file"><i></i><span class="nm">HUFS-Test-Agent_192.168.0.5_8780.exe</span></div>
+          <div>받은 파일 이름에 접속 주소가 들어 있어 주소를 넣지 않습니다.</div>
+        </div>
+      </li>
+    </ol>
+    <div class="actions">
+      <a class="btn" href="proctor.html">감독관 화면 열기</a>
+      <a class="btn line" href="/download/agent">도우미 프로그램 받기</a>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <div>
+      <a class="mark" href="#top"><i></i><span><span class="pre">HUFS</span> Test Agent</span></a>
+      <p>2026 AI 캠퍼스 바이브코딩 경진대회 출품작이며 프로토타입입니다.<br>한국외국어대학교 e-Class 공식 서비스가 아니고, 비밀번호를 묻지 않습니다.</p>
+    </div>
+    <nav aria-label="제품 화면">
+      <a href="index.html">시험 응시</a>
+      <a href="proctor.html">감독관 화면</a>
+      <a href="report.html">감독 보고서</a>
+      <a href="/download/agent">도우미 프로그램</a>
+    </nav>
+  </div>
+</footer>
+
+<script>
+(() => {
+  const $ = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+  const stamp = () => new Date().toTimeString().slice(0, 8);
+
+  /* ---- 첫 화면 등장 효과의 안전 장치: 효과가 제때 돌지 못해도(화면을 한 장만 찍는 도구 등) 1.8초 뒤에는 그냥 보이게 한다 */
+  setTimeout(() => document.documentElement.classList.add("entered"), 1800);
+
+  /* ---- 한 번만 일어나는 장면: 한눈에 보기의 신호 흐름, 한계 섹션 맺음 문장의 밑줄. 처음 눈에 들어올 때 한 번 */
+  const once = (el, cls, ratio) => {
+    if (!el) return;
+    if (!("IntersectionObserver" in window)) { el.classList.add(cls); return; }
+    const io = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { el.classList.add(cls); io.disconnect(); } }, { threshold: ratio });
+    io.observe(el);
+  };
+  once($("#lanes"), "run", .35);
+  once($("#clue"), "lit", .9);
+
+  /* ---- 좁은 화면 메뉴 */
+  const menuBtn = $("#menuBtn"), links = $("#navLinks");
+  const setMenu = open => { links.classList.toggle("open", open); document.documentElement.style.overflow = open ? "hidden" : ""; menuBtn.setAttribute("aria-expanded", String(open)); menuBtn.textContent = open ? "닫기" : "메뉴"; };
+  menuBtn.onclick = () => setMenu(!links.classList.contains("open"));
+  links.addEventListener("click", e => { if (e.target.closest("a")) setMenu(false); });
+  addEventListener("keydown", e => { if (e.key === "Escape") setMenu(false); });
+
+  /* ---- 화면 이탈 체험: 이 탭을 실제로 떠나면(또는 버튼을 누르면) 시험 화면처럼 가린다 */
+  // 실제와 같이 봐주는 횟수 없이, 벗어나는 순간 잠긴다. [감독관이 잠금 해제 (체험)]으로 다시 연다
+  const lv = { n: 0, why: "", covered: false, seen: false };
+  const lvBody = $("#lvBody"), lvCover = $("#lvCover");
+  function lvRender() {
+    $("#lvChip").textContent = `화면 이탈 ${lv.n}회`;
+    $("#lvChip").className = "chip" + (lv.n ? " danger" : "");
+    lvCover.hidden = !lv.covered;
+    lvBody.classList.toggle("covered", lv.covered);
+    lvBody.inert = lv.covered;
+    $("#lvText").textContent = `시험 화면을 벗어났습니다 (${lv.why} · ${lv.n}회째). 감독관이 확인하고 풀어 주면 계속할 수 있습니다.`;
+    $("#lvTry").disabled = lv.covered;
+  }
+  function lvLeave(why) { if (lv.covered) return; lv.n += 1; lv.why = why; lv.covered = true; lvRender(); }
+  $("#lvTry").onclick = () => lvLeave("다른 창으로 이동");
+  $("#lvBack").onclick = () => { lv.covered = false; lvRender(); };
+  // 실제 이탈은 이 체험 화면이 눈에 보일 때만 센다 (다른 곳을 읽다가 탭을 바꾼 것은 세지 않는다)
+  if ("IntersectionObserver" in window) new IntersectionObserver(es => { lv.seen = es[0].intersectionRatio > .4; }, { threshold: [0, .4, 1] }).observe($("#leaveDemo"));
+  const realLeave = () => { if (lv.seen) lvLeave("다른 탭으로 이동"); };
+  addEventListener("blur", realLeave);
+  document.addEventListener("visibilitychange", () => { if (document.hidden) realLeave(); });
+  lvRender();
+
+  /* ---- 프로그램 차단 체험: [종료]를 누르면 도우미 창에 실제와 같은 줄이 찍힌다 */
+  const bkList = $("#bkList"), bkLog = $("#bkLog");
+  const esc = s => s.replace(/[&<>]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
+  const bkSay = (text, cls) => { bkLog.insertAdjacentHTML("beforeend", (bkLog.textContent ? "\n" : "") + `[${stamp()}] ` + (cls ? `<span class="${cls}">${esc(text)}</span>` : esc(text))); bkLog.scrollTop = bkLog.scrollHeight; };
+  function bkStart() {
+    bkLog.textContent = "";
+    $$("li", bkList).forEach(li => { li.classList.remove("dead"); const b = $("button", li); b.disabled = false; b.textContent = "종료"; });
+    bkSay("감독 서버 연결됨 - 시험: 자료구조 기말고사");
+    bkSay("금지 프로그램 목록 받음 (20개 항목)");
+    bkSay("금지 프로그램 발견: AnyDesk, ChatGPT, 카카오톡", "k");
+    bkState();
+  }
+  function bkState() {
+    const left = $$("li:not(.dead)", bkList).length;
+    $("#bkCard").className = "ck " + (left ? "bad" : "ok");
+    $("#bkLine").textContent = left ? `금지 프로그램 ${left}개가 켜져 있습니다. 모두 꺼야 시험을 시작할 수 있습니다.` : "금지 프로그램이 없습니다. 시험을 시작할 수 있습니다.";
+    $("#bkHint").textContent = left ? "[종료]를 눌러 보세요. 도우미 프로그램이 끄고 기록합니다." : "시험 중에 다시 켜면 도우미 프로그램이 스스로 끕니다.";
+    $("#bkReset").hidden = left > 0;
+  }
+  bkList.addEventListener("click", e => {
+    const b = e.target.closest("button"); if (!b || b.disabled) return;
+    const li = b.closest("li");
+    li.classList.add("dead"); b.disabled = true; b.textContent = "종료됨";
+    bkSay(`종료: ${li.dataset.name} (${li.dataset.exe})`);
+    if (!$$("li:not(.dead)", bkList).length) bkSay("금지 프로그램 없음", "g");
+    bkState();
+  });
+  $("#bkReset").onclick = () => { bkStart(); $("button", bkList).focus(); };
+  bkStart();
+
+  /* ---- 기기 탐지 체험: 기기를 켜면 '지켜보는 중' → 이어서 잡히면 감독관 알림. 한 번 잡히고 사라지는 신호는 버린다.
+          문구와 필요한 횟수는 server/signals.py 와 같다 (가까움 2번 · 중간 3번). 실제 간격은 10초, 여기서는 1.3초. */
+  const SG = {
+    glasses: { kind: "AI 글라스 의심", who: "(이름 없음)", why: "블루투스 제조사 번호 0x01AB Meta Platforms", sig: "-71dBm", band: "중간 · 약 2~6m", bars: 2, need: 3 },
+    earbuds: { kind: "무선 이어폰 의심", who: "(이름 없음)", why: "Apple 근접 페어링 신호 (AirPods·Beats 계열 이어폰)", sig: "-54dBm", band: "가까움 · 약 2m 안", bars: 3, need: 2 },
+    hotspot: { kind: "휴대폰 핫스팟 의심", who: "Galaxy S24", why: "와이파이 이름 'Galaxy S24'", sig: "62%", band: "중간 · 약 2~6m", bars: 2, need: 3 },
+    pass: { kind: "무선 이어폰 의심", who: "(이름 없음)", why: "Fast Pair 신호 (이어폰·헤드폰·워치 등 블루투스 액세서리)", sig: "-76dBm", band: "중간 · 약 2~6m", bars: 2, need: 3, gone: 1 },
+  };
+  const SG_HINT = $("#sgHint").textContent;
+  const sg = { rows: [], passed: 0, timer: 0 };
+  function sgRender() {
+    $("#sgList").innerHTML = sg.rows.length ? sg.rows.map(r => {
+      const d = SG[r.dev], bars = `<span class="bars" data-n="${d.bars}"><i></i><i></i><i></i></span>`;
+      return r.alerted
+        ? `<div class="sig-row"><span class="chip danger">${d.kind}</span><span class="who">${d.who}</span><p><span class="newtag">시험 중 새로 켜짐</span>${bars}${d.why} · 신호 ${d.sig} (${d.band}) · ${(r.seen - 1) * 10}초째 머무는 중</p></div>`
+        : `<div class="sig-row pend"><span class="chip">${d.kind}</span><span class="who">지켜보는 중 · ${r.seen}번 잡힘 (${d.need}번이면 알림)</span><p>${bars}${d.why} · 신호 ${d.sig} (${d.band})</p></div>`;
+    }).join("") : `<p class="sg-empty">시험 중에 새로 켜진 신호가 없습니다.</p>`;
+    $("#sgPass").hidden = !sg.passed;
+    $("#sgPass").textContent = `스쳐 간 신호 ${sg.passed}개는 알리지 않았습니다.`;
+    $$(".sg-btns button[data-dev]").forEach(b => { b.disabled = b.dataset.dev !== "pass" && sg.rows.some(r => r.dev === b.dataset.dev); });
+    $("#sgReset").hidden = !sg.rows.length && !sg.passed;
+  }
+  function sgTick() {
+    let said = "";
+    sg.rows = sg.rows.filter(r => {
+      if (r.alerted) return true;
+      const d = SG[r.dev];
+      if (d.gone && r.seen >= d.gone) { sg.passed += 1; said = "한 번 잡히고 사라졌습니다. 스쳐 가는 신호로 보고 알리지 않습니다."; return false; }
+      r.seen += 1;
+      if (r.seen >= d.need) { r.alerted = true; said = `${d.need}번 이어서 잡혔습니다. 감독관 화면에 '${d.kind}' 경고가 뜹니다.`; }
+      return true;
+    });
+    if (said) $("#sgHint").textContent = said;
+    if (!sg.rows.some(r => !r.alerted)) { clearInterval(sg.timer); sg.timer = 0; }
+    sgRender();
+  }
+  $(".sg-btns").addEventListener("click", e => {
+    const b = e.target.closest("button[data-dev]"); if (!b || b.disabled) return;
+    sg.rows.push({ dev: b.dataset.dev, seen: 1, alerted: false });
+    $("#sgHint").textContent = "신호가 한 번 잡혔습니다. 아직 알리지 않고 지켜봅니다.";
+    if (!sg.timer) sg.timer = setInterval(sgTick, 1300);
+    sgRender();
+  });
+  $("#sgReset").onclick = () => { clearInterval(sg.timer); sg.timer = 0; sg.rows = []; sg.passed = 0; $("#sgHint").textContent = SG_HINT; sgRender(); $(".sg-btns button").focus(); };
+  sgRender();
+
+  /* ---- 자리 찾기 체험: 자리를 누르면 그 자리에서 AI 글라스가 켜지고, 학생 PC 들이 잰 세기로 가장 가까운 자리를 고른다.
+          고르는 규칙은 server/app.py 의 locate() 와 같다: 가장 센 자리가 다음 자리보다 6dB 이상 세면 '그 자리 근처',
+          아니면 두 자리. 문구는 web/proctor.html 의 위치 줄과 같다. 세기는 거리로 꾸민 값이다 (바로 앞 약 -45dBm,
+          멀수록 약해짐, 자리마다 1dB 안팎의 흔들림). 실제로 한 번 재는 데 5초쯤 걸리고 여기서는 1초 남짓. C-4 PC 는 블루투스가 없다. */
+  const LOC_X = [0, 1.2, 3.0, 4.2], LOC_J = [.6, -.9, 1.2, -.4, -1.1, .8, -.6, 1.0, .3, -1.3, .9, 0];
+  const LOC = "A-1 김시연,A-2 이도윤,A-3 박서준,A-4 최하린,B-1 윤서아,B-2 정하준,B-3 한예린,B-4 오민재,C-1 서지유,C-2 신태윤,C-3 강지호,C-4 임준서"
+    .split(",").map((s, i) => { const [seat, name] = s.split(" "); return { seat, name, x: LOC_X[i % 4], y: Math.floor(i / 4) * 1.6, j: LOC_J[i], bt: seat !== "C-4" }; });
+  const LAPTOP = { x: 2.1, y: -1.2, j: 0 };
+  const dbm = (p, dev) => Math.round(-45 - 25 * Math.log10(Math.max(.3, Math.hypot(p.x - dev.x, p.y - dev.y)) / .3) + p.j);
+  const LOC_HINT = $("#locHint").textContent;
+  const loc = { dev: null, shown: 0, res: null, run: 0 };
+  const who = s => `${s.seat} · ${s.name}`;
+  // 자리 칸은 한 번만 만들고 안의 글자만 바꾼다 (누른 칸의 포커스와 글라스 표시의 물결이 재는 동안 끊기지 않게)
+  $("#locRoom").innerHTML = LOC.map((s, i) => `<button class="lseat" type="button" data-i="${i}"><span class="sc">${s.seat}</span><span class="nm">${s.name}</span><span class="ss"></span><span class="dv" hidden></span></button>`).join("");
+  const seatEls = $$("#locRoom .lseat");
+  function locRender() {
+    const { dev, res } = loc, done = res && loc.shown >= LOC.length;
+    LOC.forEach((s, i) => {
+      const el = seatEls[i], v = dev && s.bt ? dbm(s, dev) : null, shown = dev && i < loc.shown;
+      const near = done && res.sure && res.best === s, maybe = done && !res.sure && (res.best === s || res.alt === s);
+      el.className = "lseat" + (near ? " near" : "") + (maybe ? " maybe" : "");
+      el.style.setProperty("--heat", shown && v != null ? Math.max(0, Math.min(1, (v + 68) / 24)).toFixed(2) : 0);   // 센 자리일수록 붉게
+      el.setAttribute("aria-pressed", String(!!dev && dev.at === i));
+      el.setAttribute("aria-label", `${s.seat} ${s.name} 자리에서 AI 글라스 켜기` + (shown ? (v != null ? `, 이 PC가 잰 세기 ${v}dBm` : ", 이 PC는 블루투스가 없음") : ""));
+      const ss = $(".ss", el);
+      if (!dev) { ss.className = "ss"; ss.textContent = "시험 중"; }
+      else if (!s.bt) { ss.className = "ss" + (shown ? " nobt" : ""); ss.textContent = shown ? "블루투스 없음" : "시험 중"; }
+      else if (shown) { ss.className = "ss db"; ss.innerHTML = `${v}<small>dBm</small>`; }
+      else { ss.className = "ss wait"; ss.textContent = "재는 중"; }
+      const dv = $(".dv", el), say = done && res.best === s ? (res.sure ? "근처에 AI 글라스" : "근처에 AI 글라스?") : "";
+      dv.hidden = !say; dv.textContent = say;
+    });
+    if (!dev) { $("#locSig").innerHTML = `<p class="sg-empty">시험 중에 새로 켜진 신호가 없습니다.</p>`; }
+    else {
+      const lv = dbm(LAPTOP, dev), n = lv >= -60 ? 3 : lv >= -75 ? 2 : 1, band = { 3: "가까움 · 약 2m 안", 2: "중간 · 약 2~6m", 1: "약함 · 6m 밖이거나 벽 너머" }[n];
+      const heard = LOC.filter(s => s.bt).length;
+      const where = !done ? `<div class="where muted">위치: 학생 PC ${heard}대가 이 기기의 세기를 재는 중</div>`
+        : res.sure ? `<div class="where sure">위치: ${who(res.best)} 자리 근처<span class="muted"><span class="sep"> · </span>학생 PC ${heard}대가 들음, 다음 자리보다 ${res.margin}dB 셈</span></div>`
+        : `<div class="where">위치: ${who(res.best)} 또는 ${who(res.alt)} 근처<span class="muted"><span class="sep"> · </span>두 자리 차이가 ${res.margin}dB로 작음 — 두 자리를 확인</span></div>`;
+      $("#locSig").innerHTML = `<div class="sig-row"><span class="chip danger">AI 글라스 의심</span><span class="who">(이름 없음)</span>`
+        + `<p><span class="newtag">시험 중 새로 켜짐</span><span class="bars" data-n="${n}"><i></i><i></i><i></i></span>블루투스 제조사 번호 0x01AB Meta Platforms · 감독관 노트북 신호 ${lv}dBm (${band})</p>${where}</div>`;
+    }
+    $("#locReset").hidden = !dev;
+  }
+  function locPlace(dev) {
+    const run = ++loc.run;
+    const heard = LOC.filter(s => s.bt).map(s => ({ s, v: dbm(s, dev) })).sort((a, b) => b.v - a.v);
+    const margin = heard[0].v - heard[1].v, sure = margin >= 6;
+    loc.dev = dev; loc.shown = 0; loc.res = { best: heard[0].s, alt: sure ? null : heard[1].s, margin, sure };
+    $$("#locRoom .gl").forEach(g => g.remove());   // 글라스 표시: 누른 자리 오른쪽 위, 통로면 교실 한가운데
+    (dev.at != null ? seatEls[dev.at] : $("#locRoom")).insertAdjacentHTML("beforeend", `<span class="gl" aria-hidden="true"></span>`);
+    $("#locHint").textContent = "학생 PC들이 이 기기 하나의 신호 세기를 재고 있습니다. 실제로는 5초쯤 걸립니다.";
+    locRender();
+    const step = () => {
+      if (run !== loc.run) return;
+      loc.shown += 1; locRender();
+      if (loc.shown < LOC.length) { setTimeout(step, 80); return; }
+      const r = loc.res, here = dev.at != null ? LOC[dev.at] : null;
+      $("#locHint").textContent = here && !here.bt
+        ? `${here.seat} PC는 블루투스가 없어 재지 못했습니다. 그래서 옆의 ${r.alt ? `${r.best.seat}, ${r.alt.seat} 두 자리` : `${r.best.seat} 자리`}로 나옵니다. 이럴 때도 감독관이 가서 확인합니다.`
+        : r.sure ? `${r.best.seat} PC가 가장 세게 들었습니다. 다음 자리보다 ${r.margin}dB 세서 '${r.best.seat} 자리 근처'로 뜹니다.`
+        : `두 PC가 거의 같은 세기로 들었습니다. 차이가 6dB보다 작아 두 자리를 함께 보여 줍니다.`;
+      locRender();
+    };
+    setTimeout(step, 350);
+  }
+  $("#locRoom").addEventListener("click", e => {
+    const b = e.target.closest(".lseat"); if (!b) return;
+    const i = +b.dataset.i, s = LOC[i];
+    locPlace({ x: s.x, y: s.y + .3, at: i });
+  });
+  $("#locMid").onclick = () => locPlace({ x: 2.1, y: 1.9, at: null });
+  $("#locReset").onclick = () => { loc.run += 1; loc.dev = null; loc.res = null; loc.shown = 0; $$("#locRoom .gl").forEach(g => g.remove()); $("#locHint").textContent = LOC_HINT; locRender(); seatEls[0].focus(); };
+  locRender();
+
+  /* ---- 소명 자료 제출 체험 */
+  const evList = $("#evList");
+  evList.addEventListener("click", e => {
+    const b = e.target.closest("button[data-done]"); if (!b) return;
+    const row = b.closest(".ev-row");
+    $(".st", row).dataset.was = $(".st", row).dataset.was || $(".st", row).textContent;
+    $(".st", row).textContent = b.dataset.done + " · " + stamp().slice(0, 5);
+    b.disabled = true; b.textContent = "제출됨";
+    $("#evReset").hidden = false;
+  });
+  $("#evReset").onclick = () => {
+    $$(".ev-row", evList).forEach(row => { const st = $(".st", row), b = $("button[data-done]", row); if (b && st.dataset.was) { st.textContent = st.dataset.was; b.disabled = false; b.textContent = "제출"; } });
+    $("#evReset").hidden = true;
+  };
+})();
+</script>
+</body>
+</html>

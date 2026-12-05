@@ -1,0 +1,69 @@
+{
+  "title": "컴퓨터 개론 중간고사 (예시)",
+  "minutes": 30,
+  "leaveLimit": 3,
+  "agentRequired": true,
+  "fullscreenRequired": true,
+  "questions": [
+    {
+      "type": "radio",
+      "points": 2,
+      "text": "다음 중 운영체제(OS)의 역할로 알맞지 않은 것은?",
+      "choices": [
+        "프로세스 관리",
+        "메모리 관리",
+        "파일 시스템 관리",
+        "웹 페이지 디자인"
+      ],
+      "answer": "4"
+    },
+    {
+      "type": "checkbox",
+      "points": 3,
+      "text": "다음 중 입력 장치를 모두 고르시오.",
+      "choices": [
+        "키보드",
+        "모니터",
+        "마우스",
+        "스피커",
+        "마이크"
+      ],
+      "answer": "1 3 5"
+    },
+    {
+      "type": "radio",
+      "points": 2,
+      "text": "1바이트(byte)는 몇 비트(bit)인가?",
+      "choices": [
+        "4비트",
+        "8비트",
+        "16비트",
+        "32비트"
+      ],
+      "answer": "2"
+    },
+    {
+      "type": "radio",
+      "points": 2,
+      "text": "인터넷에서 도메인 이름(예: hufs.ac.kr)을 IP 주소로 바꿔 주는 것은?",
+      "choices": [
+        "HTTP",
+        "DNS",
+        "FTP",
+        "SMTP"
+      ],
+      "answer": "2"
+    },
+    {
+      "type": "text",
+      "points": 3,
+      "text": "10진수 13을 2진수로 쓰시오.",
+      "answer": "1101"
+    },
+    {
+      "type": "textarea",
+      "points": 5,
+      "text": "시험에서 인공지능 도구를 몰래 쓰면 안 되는 이유를 자신의 생각으로 3문장 이내로 쓰시오."
+    }
+  ]
+}

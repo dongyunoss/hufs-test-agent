@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>감독 보고서 — HUFS Test Agent</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7.5' fill='%23357d89'/%3E%3Cpath d='M8 5.2h9.4l3.6 3.6V25a1.6 1.6 0 0 1-1.6 1.6H8A1.6 1.6 0 0 1 6.4 25V6.8A1.6 1.6 0 0 1 8 5.2z' fill='%23fff'/%3E%3Cpath d='M17.4 5.2v3.6H21z' fill='%23bcdde2'/%3E%3Ccircle cx='10.4' cy='10.6' r='1.5' fill='none' stroke='%23357d89' stroke-width='1.2'/%3E%3Ccircle cx='10.4' cy='15.4' r='1.9' fill='%23357d89'/%3E%3Ccircle cx='10.4' cy='20.2' r='1.5' fill='none' stroke='%23357d89' stroke-width='1.2'/%3E%3Cpath d='M13.6 10.6h4.4M13.6 15.4h4.4M13.6 20.2h2.4' fill='none' stroke='%23357d89' stroke-width='1.8' stroke-linecap='round'/%3E%3Cg transform='translate(14.6 23.6) rotate(-45)'%3E%3Cpath d='M-1.2 0 4.4-3.8H16.2V3.8H4.4z' fill='%23357d89' stroke='%23357d89' stroke-linejoin='round'/%3E%3Crect x='10.8' y='-2.6' width='4.2' height='5.2' rx='1.2' fill='%23fff'/%3E%3Crect x='4.2' y='-2.6' width='7.8' height='5.2' fill='%23ffb547'/%3E%3Cpath d='M13.1-2.6v5.2' stroke='%23357d89' stroke-width='.9'/%3E%3Cpath d='M0 0 4.4-2.6v5.2z' fill='%23f6dcae' stroke='%23f6dcae' stroke-width='.4' stroke-linejoin='round'/%3E%3Cpath d='M0 0 1.76-1.04v2.08z' fill='%231d4f58'/%3E%3C/g%3E%3C/svg%3E">
+<link rel="stylesheet" href="assets/app.css">
+<style>
+body { background: #f3f3f3; }
+.paper { max-width: 900px; margin: 12px auto 50px; padding: 32px 40px 36px; border-top: 4px solid var(--site); border-radius: 0; font-size: var(--fs-sm); }
+.paper h1 { font-size: 24px; color: var(--text-strong); letter-spacing: -.5px; line-height: 1.3; }
+.paper .brand { display: flex; align-items: center; gap: 7px; margin: 0 0 12px; font-size: 14px; font-weight: bold; color: var(--site-ink); letter-spacing: -.3px; }
+.paper .brand i { width: 22px; height: 22px; background: var(--logo) center / contain no-repeat; flex: none; -webkit-print-color-adjust: exact; print-color-adjust: exact; }   /* 인쇄해도 로고가 빠지지 않게 */
+.paper .brand .pre { font-weight: normal; }
+.paper h2 { display: flex; align-items: center; gap: 8px; font-size: 17px; color: var(--text-strong); margin: 30px 0 10px; padding-left: 10px; border-left: 4px solid var(--site); line-height: 1.25; letter-spacing: -.5px; }
+.meta { margin-top: 8px; line-height: 1.75; }
+.nums { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 10px; }
+.nums div { border: 1px solid var(--line); border-radius: 5px; padding: 10px 14px; background: #fafafa; }
+.nums span { color: var(--text-2); display: block; font-weight: bold; letter-spacing: -.3px; font-size: var(--fs-xs); }
+.nums b { font-size: 24px; color: var(--text-strong); line-height: 1.3; }
+.nums div.hot { border-color: var(--danger-line); background: var(--danger-bg); }
+.nums div.hot b { color: var(--danger-ink); }
+.sum { margin: 12px 0 0; padding-left: 20px; line-height: 1.75; }
+.sum li { margin: 1px 0; }
+.sum li::marker { color: var(--site); }
+table { width: 100%; border-collapse: collapse; border-top: 2px solid var(--site); }
+th { text-align: left; padding: 8px 9px; background: #f7f7f7; border-bottom: 1px solid var(--line); color: var(--text-strong); white-space: nowrap; }
+td { padding: 8px 9px; border-bottom: 1px solid var(--line-soft); vertical-align: top; }
+.flag td { border-bottom: 1px solid var(--line); }
+.flag td:first-child { box-shadow: inset 3px 0 0 var(--danger); }
+.flag .flags { color: var(--danger-ink); font-weight: bold; }
+.evs { margin: 0; padding: 0; list-style: none; color: var(--text-2); line-height: 1.6; }
+.evs .num { color: var(--text-3); margin-right: 4px; }
+.log td { padding: 4px 9px; }
+.log td:not(:last-child) { white-space: nowrap; }
+.log td.lv { font-weight: bold; }
+.log td.lv.warn { color: var(--warn-ink); }
+.log td.lv.alert { color: var(--danger-ink); }
+.log tr.alert td { background: #fff7f7; }
+.tbl-wrap { overflow-x: auto; }
+.tools { position: sticky; top: 0; z-index: 10; max-width: 900px; margin: 0 auto; padding: 10px 0; display: flex; flex-wrap: wrap; gap: 6px; background: #f3f3f3; }
+.disclaimer { margin-top: 26px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 3px; background: #fafafa; line-height: 1.7; }
+@media (max-width: 700px) {
+  .tools { padding: 8px 10px; }
+  .paper { margin: 0 0 30px; padding: 20px 14px 24px; border-left: 0; border-right: 0; }
+  .nums { grid-template-columns: 1fr 1fr; }
+  .paper table { min-width: 560px; }
+}
+@page { size: A4; margin: 14mm 12mm 14mm; }
+@media print {
+  body { background: #fff; font-size: 10pt; }
+  .tools { display: none !important; }
+  .paper { margin: 0; padding: 0; border: 0; max-width: none; box-shadow: none; font-size: 10pt; }
+  .paper h1 { font-size: 17pt; }
+  .paper h2 { font-size: 12.5pt; margin-top: 18pt; break-after: avoid; page-break-after: avoid; }
+  .nums b { font-size: 15pt; }
+  thead { display: table-header-group; }
+  tr, .nums div, .disclaimer, .meta { break-inside: avoid; page-break-inside: avoid; }
+  table, .nums { break-before: avoid; }
+  .tbl-wrap { overflow: visible; }
+  .paper table { min-width: 0; }
+  a { color: inherit; }
+  * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
+</style>
+</head>
+<body>
+<div class="tools">
+  <a class="btn sm" href="proctor.html">감독관 화면으로</a>
+  <span class="spacer"></span>
+  <a class="btn sm" id="csvLink" href="/api/admin/export.csv">기록 CSV</a>
+  <button class="btn primary sm" onclick="window.print()">인쇄 · PDF로 저장</button>
+</div>
+<article class="card paper" id="paper"><div class="empty">보고서를 만드는 중입니다…</div></article>
+
+<script src="assets/common.js"></script>
+<script>
+const { $, esc, api, secs } = HTA;
+const dt = ms => ms ? new Date(ms).toLocaleString("ko-KR", { hour12: false }) : "—";
+const tm = ms => ms ? new Date(ms).toLocaleTimeString("ko-KR", { hour12: false }) : "—";
+const STAGE = { joined: "입장만 함", check: "점검 중 종료", ready: "시작 전 대기", exam: "제출 기록 없음", submitted: "제출" };
+{ // 다른 컴퓨터에서 연 감독관 화면: 내려받기 링크에는 헤더를 못 붙이므로 감독관 코드를 주소에 붙인다
+  const pk = sessionStorage.getItem("hta-proctor-key");
+  if (pk) $("#csvLink").href += "?key=" + encodeURIComponent(pk);
+}
+
+(async () => {
+  let R;
+  try { R = await api("/api/admin/report"); }
+  catch (e) {
+    $("#paper").innerHTML = `<div class="empty">${esc(e.status === 403 ? "감독관 화면에서 감독관 코드를 먼저 입력해 주세요." : e.error)}</div>`;
+    return;
+  }
+  const ex = R.exam, T = R.totals, flagged = R.students.filter(s => s.flags.length);
+  const status = { ready: "시작 전", running: "진행 중 (중간 보고서)", ended: "종료" }[ex.status];
+  const sum = [
+    `입장한 학생 ${T.joined}명 중 ${T.took}명이 응시했고 ${T.submitted}명이 제출했습니다.`,
+    T.leaveCount ? `화면 이탈은 ${T.leaveStudents}명에게서 모두 ${T.leaveCount}회 있었고, 그때마다 시험 화면을 잠갔습니다.` : "화면 이탈은 없었습니다.",
+    T.programCount ? `금지 프로그램 실행이 ${T.programStudents}명에게서 모두 ${T.programCount}건 감지되었습니다.` : "금지 프로그램 실행은 감지되지 않았습니다.",
+    T.agentLostStudents ? `도우미 프로그램 연결이 끊긴 학생이 ${T.agentLostStudents}명 있었습니다.` : null,
+    T.signalAlerts ? `시험장 신호에서 주의·경고가 ${T.signalAlerts}건 있었습니다.` : "시험장 신호에서 주의·경고는 없었습니다.",
+  ].filter(Boolean);
+
+  $("#paper").innerHTML = `
+    <p class="brand"><i></i><span><span class="pre">HUFS</span> Test Agent</span></p>
+    <h1>감독 보고서</h1>
+    <p class="meta"><b>${esc(ex.title)}</b> · ${esc(status)}<br>
+      시험 시간 ${dt(ex.startAt)} ~ ${ex.endedAt ? tm(ex.endedAt) : ex.endAt ? tm(ex.endAt) + " (예정)" : "—"} · ${ex.minutes}분 · ${ex.questionCount}문항<br>
+      조건: 화면 이탈 시 바로 잠금 · ${ex.fullscreenRequired ? "전체 화면 고정" : "전체 화면 고정 안 함"} · ${ex.agentRequired ? "도우미 프로그램 필수" : "도우미 프로그램 없이"}<br>
+      보고서 작성 ${dt(R.generatedAt)}</p>
+
+    <h2>요약</h2>
+    <div class="nums">
+      <div><span>응시 / 제출</span><b class="num">${T.took} / ${T.submitted}</b></div>
+      <div class="${T.leaveCount ? "hot" : ""}"><span>화면 이탈</span><b class="num">${T.leaveCount}회</b></div>
+      <div class="${T.programCount ? "hot" : ""}"><span>금지 프로그램</span><b class="num">${T.programCount}건</b></div>
+      <div class="${T.signalAlerts ? "hot" : ""}"><span>신호 주의·경고</span><b class="num">${T.signalAlerts}건</b></div>
+    </div>
+    <ul class="sum">${sum.map(s => `<li>${esc(s)}</li>`).join("")}</ul>
+
+    <h2>확인이 필요한 학생 (${flagged.length}명)</h2>
+    ${flagged.length ? `<div class="tbl-wrap"><table><thead><tr><th style="width:56px">자리</th><th style="width:150px">학생</th><th style="width:230px">단서</th><th>근거 기록</th></tr></thead><tbody>
+      ${flagged.map(s => `<tr class="flag"><td class="num" style="white-space:nowrap">${esc(s.seat || "—")}</td><td><b>${esc(s.label)}</b></td>
+        <td class="flags">${s.flags.map(esc).join("<br>")}</td>
+        <td><ul class="evs">${s.events.slice(0, 12).map(e => `<li><span class="num">${e.time}</span> ${esc(e.text)}</li>`).join("")}${s.events.length > 12 ? `<li>… 외 ${s.events.length - 12}건</li>` : ""}</ul></td></tr>`).join("")}
+      </tbody></table></div>` : `<p class="muted">확인이 필요한 학생이 없습니다.</p>`}
+
+    <h2>전체 학생</h2>
+    ${R.students.length ? `<div class="tbl-wrap"><table><thead><tr><th>자리</th><th>학생</th><th>결과</th><th>응답</th><th>자동 채점</th><th>화면 이탈</th><th>금지 프로그램</th><th>제출 시각</th></tr></thead><tbody>
+      ${R.students.map(s => `<tr><td class="num">${esc(s.seat || "—")}</td><td>${esc(s.label)}</td><td>${STAGE[s.stage]}</td>
+        <td class="num">${s.answered}/${ex.questionCount}</td><td class="num">${s.max ? s.score + "/" + s.max : "—"}</td>
+        <td class="num">${s.away ? `${s.away}회 · ${secs(s.awaySec)}` : "—"}</td><td class="num">${s.programs ? s.programs + "건" : "—"}</td><td class="num">${tm(s.submitted)}</td></tr>`).join("")}
+      </tbody></table></div>` : `<p class="muted">입장한 학생이 없습니다.</p>`}
+
+    <h2>시험장 신호</h2>
+    <p class="meta">${R.signals.baseline.at ? `기준선: 블루투스 ${R.signals.baseline.ble}개 · 와이파이 ${R.signals.baseline.wifi}개 · 휴대폰류 블루투스 ${R.signals.baseline.phoneBle}개 (빈 교실에서 ‘원래 있던 것’으로 기록)` : "기준선: 재지 않음"}</p>
+    ${R.signals.seated ? `<p class="meta">착석 기준선: 와이파이 ${R.signals.seated.wifi}개 · 휴대폰류 블루투스 ${R.signals.seated.phoneBle}개 · 이어폰·글라스 신호 ${R.signals.seated.bleSuspects}개 (${tm(R.signals.seated.at)} 시험 시작 시점 — 이후 처음 나타난 신호는 ‘시험 중 새로 켜짐’으로 기록)</p>` : ""}
+    ${R.signalEvents.length ? `<div class="tbl-wrap"><table class="log" style="margin-top:8px"><tbody>${R.signalEvents.map(e => `<tr class="${e.level}"><td class="num">${e.time}</td><td class="lv ${e.level}">${e.level === "alert" ? "경고" : "주의"}</td><td>${e.who ? `<b>${esc(e.who)}</b> · ` : ""}${esc(e.text)}</td></tr>`).join("")}</tbody></table></div>`
+      : `<p class="muted" style="margin-top:8px">주의·경고가 없었습니다.</p>`}
+
+    <h2>감독관 메모</h2>
+    ${R.memos.length ? `<div class="tbl-wrap"><table class="log"><tbody>${R.memos.map(m => `<tr><td class="num">${m.time}</td><td>${m.seat ? "자리 " + esc(m.seat) : ""}</td><td>${esc(m.text)}</td></tr>`).join("")}</tbody></table></div>` : `<p class="muted">메모가 없습니다.</p>`}
+
+    <h2>전체 기록 (${R.timeline.length}건)</h2>
+    <div class="tbl-wrap"><table class="log"><tbody>${R.timeline.map(e => `<tr class="${e.level}"><td class="num">${e.time}</td><td>${esc(e.src)}</td><td class="lv ${e.level}">${{ info: "", warn: "주의", alert: "경고" }[e.level]}</td><td>${e.who ? `<b>${esc(e.who)}</b> · ` : ""}${esc(e.text)}</td></tr>`).join("")}</tbody></table></div>
+
+    <div class="disclaimer">이 보고서는 부정행위를 자동으로 판정하지 않습니다. 감독관이 확인할 <b>단서와 근거 기록</b>입니다.
+      키보드 입력·웹캠 영상·통신 내용은 수집하지 않았습니다. 화면 기록과 답안 타이핑 이력은 학생이 소명을 위해 직접 제출한 것만 받았고,
+      신호 탐지는 기기가 스스로 내보내는 신호만 읽었습니다.</div>`;
+  document.title = `감독 보고서 — ${ex.title}`;
+})();
+</script>
+</body>
+</html>

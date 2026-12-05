@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HUFS Test Agent</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7.5' fill='%23357d89'/%3E%3Cpath d='M8 5.2h9.4l3.6 3.6V25a1.6 1.6 0 0 1-1.6 1.6H8A1.6 1.6 0 0 1 6.4 25V6.8A1.6 1.6 0 0 1 8 5.2z' fill='%23fff'/%3E%3Cpath d='M17.4 5.2v3.6H21z' fill='%23bcdde2'/%3E%3Ccircle cx='10.4' cy='10.6' r='1.5' fill='none' stroke='%23357d89' stroke-width='1.2'/%3E%3Ccircle cx='10.4' cy='15.4' r='1.9' fill='%23357d89'/%3E%3Ccircle cx='10.4' cy='20.2' r='1.5' fill='none' stroke='%23357d89' stroke-width='1.2'/%3E%3Cpath d='M13.6 10.6h4.4M13.6 15.4h4.4M13.6 20.2h2.4' fill='none' stroke='%23357d89' stroke-width='1.8' stroke-linecap='round'/%3E%3Cg transform='translate(14.6 23.6) rotate(-45)'%3E%3Cpath d='M-1.2 0 4.4-3.8H16.2V3.8H4.4z' fill='%23357d89' stroke='%23357d89' stroke-linejoin='round'/%3E%3Crect x='10.8' y='-2.6' width='4.2' height='5.2' rx='1.2' fill='%23fff'/%3E%3Crect x='4.2' y='-2.6' width='7.8' height='5.2' fill='%23ffb547'/%3E%3Cpath d='M13.1-2.6v5.2' stroke='%23357d89' stroke-width='.9'/%3E%3Cpath d='M0 0 4.4-2.6v5.2z' fill='%23f6dcae' stroke='%23f6dcae' stroke-width='.4' stroke-linejoin='round'/%3E%3Cpath d='M0 0 1.76-1.04v2.08z' fill='%231d4f58'/%3E%3C/g%3E%3C/svg%3E">
+<link rel="stylesheet" href="assets/app.css">
+<style>
+/* e-Class 메인과 비슷한 배치: 회색 바탕 위 가운데 흰 틀, 가운데 로고, 회색 탭 메뉴, 왼쪽 일정·공지 / 오른쪽 Quick Menu */
+body { background: #ededed repeating-linear-gradient(135deg, rgba(0, 0, 0, .012) 0 2px, transparent 2px 6px); }
+#wrap { width: 985px; max-width: 100%; margin: 0 auto; padding: 10px 0 10px; }
+#paper { background: #fff; border-radius: 22px 22px 0 0; box-shadow: 0 0 3px rgba(0, 0, 0, .12); }
+
+#header { position: relative; height: 132px; }
+#header .logo { position: absolute; left: 50%; top: 0; transform: translateX(-50%); width: 260px; text-align: center; color: var(--text-strong); border-radius: 6px; }
+#header .emblem { display: block; width: 62px; height: 62px; margin: 10px auto 4px; border-radius: 17px; background: var(--logo) center / contain no-repeat content-box; border: 4px solid #fff; box-shadow: 0 0 0 1px #cfd9db; }
+#header .logo strong { display: block; font-size: 22px; letter-spacing: -.5px; line-height: 1.2; color: #1d4f58; }
+#header .logo strong .pre { font-weight: normal; }
+#header .logo em { display: block; font-style: normal; font-size: 13px; color: var(--site-ink); font-family: Georgia, "malgun gothic", serif; }
+#header .h-left { position: absolute; left: 22px; bottom: 12px; font-size: 12px; font-weight: bold; color: var(--text-2); border: 1px solid #bebebe; padding: 3px 9px; background: #fff; border-radius: 2px; }
+#header .h-right { position: absolute; right: 22px; bottom: 12px; display: flex; gap: 6px; align-items: center; }
+.login { display: inline-flex; align-items: center; min-height: 28px; font-size: 12px; color: var(--text-2); border: 1px solid #bebebe; padding: 3px 10px; background: #fff; cursor: pointer; border-radius: 2px;
+  transition: color var(--ease), border-color var(--ease); }
+.login:hover { color: var(--site-ink); border-color: var(--site); }
+
+#gnb { display: flex; justify-content: center; gap: 6px; height: 34px; }
+#gnb a { display: grid; place-items: center; width: 176px; height: 34px; background: #767676; color: #fff; font-size: 15px; font-weight: bold; letter-spacing: -.3px; white-space: nowrap;
+  transition: background-color var(--ease); }
+#gnb a:hover, #gnb a:focus-visible { background: var(--site-fill); color: #fff; }
+.gnb-frame { height: 24px; margin: 0 12px; border: 5px solid #b9b9b9; border-bottom: 0; border-radius: 16px 16px 0 0; }
+
+#container { display: grid; grid-template-columns: 578px 295px; gap: 21px; padding: 2px 45px 50px; align-items: start; }
+
+/* 일정 상자 */
+.bar { display: flex; align-items: center; min-height: 46px; padding: 10px 16px; background: var(--site-fill); color: #fff; font-size: var(--fs-xl); font-weight: bold; border-radius: 5px 5px 0 0; line-height: 1.3; letter-spacing: -.5px; }
+.sch { border: 1px solid var(--line); border-top: 0; border-radius: 0 0 5px 5px; padding: 12px 14px 14px; }
+.sch-top { display: grid; grid-template-columns: 150px 1fr; }
+.sch-day { text-align: center; border-right: 1px dotted #c9c9c9; margin-right: 14px; padding-top: 4px; }
+.sch-day .ym { font-size: 15px; font-weight: bold; color: var(--text); }
+.sch-day .dd { font-size: 40px; font-weight: bold; color: var(--text-strong); line-height: 1.45; }
+.sch-day .wd { font-size: 13px; color: var(--text-3); }
+.cal { display: grid; grid-template-columns: repeat(7, 1fr); row-gap: 3px; text-align: center; font-size: 13px; color: #444; }
+.cal .dow { font-weight: bold; padding-bottom: 4px; }
+.cal .sun { color: #cf3a2a; } .cal .sat { color: #2a6fb0; }
+.cal .d { height: 22px; line-height: 22px; }
+.cal .out { color: #a8a8a8; }
+.cal .today { display: inline-block; min-width: 28px; background: var(--site-fill); border: 1px solid var(--site-fill); border-radius: 2px; color: #fff; font-weight: bold; }
+.sch-list { margin-top: 12px; padding: 10px 12px; background: var(--surface-2); border: 1px solid #eee; text-align: center; }
+.sch-list b { color: var(--text-strong); }
+
+/* 시험 응시 상자 */
+.m-box { border: 1px solid var(--line); border-radius: 5px; padding: 16px 20px 18px; }
+.exam-name { font-size: var(--fs-xl); font-weight: bold; color: var(--text-strong); letter-spacing: -.5px; line-height: 1.4; }
+#examLine { margin-top: 2px; }
+.facts { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 10px; }
+.join { margin-top: 14px; padding-top: 14px; border-top: 1px dashed #d6d6d6; }
+.join-grid { display: grid; grid-template-columns: 1fr 1fr 120px; gap: 10px; }
+.join-foot { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; margin-top: 12px; }
+.join-foot .hint { color: var(--text-2); font-size: var(--fs-xs); }
+#joinMsg:not(:empty) { display: inline-flex; align-items: center; gap: 6px; color: var(--danger-ink) !important; font-weight: bold; }
+#joinMsg:not(:empty)::before { content: "!"; display: grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; background: var(--danger-fill); color: #fff; font-size: 12px; flex: none; }
+.me-box { display: flex; align-items: center; gap: 10px 12px; flex-wrap: wrap; }
+.me-box > div:nth-child(2) { min-width: 0; }
+#meLabel { font-size: 15px; }
+.avatar { width: 40px; height: 40px; border-radius: 50%; background: var(--site-soft); border: 1px solid var(--site-line); color: var(--site-ink); display: grid; place-items: center; font-weight: bold; font-size: 16px; flex: none; }
+
+/* 소명 자료 제출 */
+.ev-rows { display: grid; gap: 8px; margin-top: 10px; }
+.ev-row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 10px; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--surface-2); }
+.ev-row .ev-k { font-weight: bold; color: var(--text-strong); min-width: 110px; }
+input[type="file"] { max-width: 100%; font-size: var(--fs-xs); color: var(--text-2); }
+input[type="file"]::file-selector-button { margin-right: 8px; min-height: 28px; padding: 3px 10px; border: 1px solid #c4c4c4; border-radius: var(--r-sm); background: #fff; color: #3d3d3d; font: bold 12px var(--font); cursor: pointer; }
+input[type="file"]::file-selector-button:hover { color: var(--site-ink); border-color: var(--site); }
+
+/* 공지사항 */
+.notice { list-style: none; padding: 0; border-top: 1px solid #e3e3e3; border-bottom: 1px solid #e3e3e3; }
+.notice li { display: flex; gap: 8px; padding: 8px 4px; border-bottom: 1px dotted #ddd; }
+.notice li:last-child { border-bottom: 0; }
+.notice li::before { content: ""; width: 4px; height: 4px; margin-top: 9px; border-radius: 50%; background: #999; flex: none; }
+.notice em { font-style: normal; font-weight: bold; color: #444; flex: 1; }
+
+/* 응시 안내 */
+.steps { list-style: none; padding: 0; counter-reset: s; }
+.steps li { position: relative; padding: 8px 0 8px 32px; border-bottom: 1px dashed #ddd; }
+.steps li:last-child { border-bottom: 0; }
+.steps li::before { counter-increment: s; content: counter(s); position: absolute; left: 0; top: 9px; width: 22px; height: 22px; border-radius: 3px; background: var(--site-fill); color: #fff; font-weight: bold; text-align: center; line-height: 22px; }
+.steps b { color: var(--text-strong); }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 14px; }
+.two > div { padding: 12px 14px 13px; border: 1px solid var(--line); border-top: 3px solid var(--site); border-radius: 0 0 var(--r-sm) var(--r-sm); background: var(--surface-2); }
+.two > div + div { border-top-color: #9e9e9e; }
+.two > div > b { display: block; padding-bottom: 6px; margin-bottom: 4px; border-bottom: 1px solid #e6e6e6; }
+.two ul { list-style: none; padding: 0; margin-top: 3px; }
+.two li { position: relative; padding: 3px 0 3px 18px; line-height: 1.55; }
+.two li::before { content: ""; position: absolute; left: 3px; top: 10px; width: 7px; height: 7px; border-radius: 50%; background: var(--site); }
+.two > div + div li::before { left: 2px; top: 12px; width: 9px; height: 2px; border-radius: 0; background: #8a8a8a; }
+
+/* 오른쪽 */
+.icon-box { border: 1px solid var(--line); border-radius: 5px; background: var(--surface-2); padding: 0 19px 12px; }
+.side-title { margin: 18px 0 8px; padding-bottom: 12px; border-bottom: 1px solid #e3e3e3; font-size: var(--fs-xl); font-weight: bold; color: var(--site-ink); line-height: 23px; letter-spacing: -.3px; }
+.icons { display: flex; }
+.icons a { flex: 1; text-align: center; padding: 8px 2px 6px; color: var(--text-2); font-weight: bold; border-left: 1px solid #e3e3e3; border-radius: 3px; transition: color var(--ease), background-color var(--ease); }
+.icons a:first-child { border-left: 0; }
+.icons a:hover { color: var(--site-ink); background: #fff; }
+.icons svg { display: block; margin: 0 auto 5px; width: 26px; height: 26px; stroke: currentColor; fill: none; stroke-width: 1.6; }
+.side-box { border: 1px solid var(--line); border-radius: 5px; margin-top: 21px; padding: 0 19px 18px; }
+.side-box .side-title { border-bottom: 0; margin-bottom: 0; padding-bottom: 6px; }
+.dl-main { display: grid; gap: 6px; padding: 12px; margin: 2px 0; border: 1px solid var(--site-line); border-radius: var(--r); background: var(--site-soft); }
+.dl-main .btn { width: 100%; }
+.dl-main small { color: #24606a; font-size: var(--fs-xs); text-align: center; }
+.py-line { padding-top: 10px; border-top: 1px dashed #ddd; }
+
+/* 바닥 */
+#footer { background: #5f5f5f; color: #f0f0f0; padding: 28px 45px 34px; border-radius: 0 0 60px 60px / 0 0 26px 26px; display: grid; grid-template-columns: 1fr auto; gap: 30px; font-size: 12px; line-height: 1.75; }
+#footer .f-name { display: flex; align-items: center; gap: 8px; font-size: 17px; font-weight: bold; color: #fff; margin-bottom: 10px; }
+#footer .f-name i { width: 24px; height: 24px; background: var(--logo) center / contain no-repeat; flex: none; }
+#footer .f-name .pre { font-weight: normal; }
+#footer .cols { display: flex; gap: 34px; }
+#footer .cols b { display: block; color: #fff; font-size: 13px; margin-bottom: 8px; }
+#footer .cols a { display: block; color: #f0f0f0; line-height: 2; }
+#footer .cols a:hover { color: #fff; text-decoration: underline; }
+
+@media (max-width: 1000px) {
+  #container { grid-template-columns: 1fr; padding: 2px 16px 30px; }
+  #gnb a { width: 31%; }
+  .sch-top { grid-template-columns: 110px 1fr; }
+  #footer { grid-template-columns: 1fr; padding: 24px 20px 30px; }
+}
+@media (max-width: 560px) {
+  #wrap { padding-top: 0; }
+  #paper { border-radius: 0; }
+  #header { height: auto; display: flex; flex-direction: column; align-items: center; padding: 6px 12px 12px; }
+  #header .logo { position: static; transform: none; width: auto; }
+  #header .emblem { width: 52px; height: 52px; margin-top: 4px; border-radius: 15px; }
+  #header .h-left { display: none; }
+  #header .h-right { position: static; margin-top: 8px; }
+  #gnb { gap: 4px; padding: 0 8px; }
+  #gnb a { flex: 1; width: auto; font-size: 14px; letter-spacing: -.6px; }
+  .gnb-frame { margin: 0 6px; }
+  .sch-top { grid-template-columns: 1fr; }
+  .sch-day { border-right: 0; margin: 0 0 10px; padding: 0 0 8px; border-bottom: 1px dotted #c9c9c9; display: flex; justify-content: center; align-items: baseline; gap: 8px; }
+  .sch-day .dd { font-size: 28px; line-height: 1.2; }
+  .m-box { padding: 14px 14px 16px; }
+  .join-grid, .two { grid-template-columns: 1fr; }
+  .join-foot .btn { width: 100%; }
+  .me-box .spacer { display: none; }
+  .me-box .btn { flex: 1 1 100%; }
+  #footer .cols { flex-wrap: wrap; gap: 18px 28px; }
+  /* 손가락으로 누를 곳 44px 이상 */
+  .login { min-height: 44px; padding: 8px 14px; font-size: 13px; }
+  #gnb, #gnb a { height: 44px; }
+  .icons a { padding: 10px 2px 8px; }
+  #footer .cols a { padding: 6px 0; line-height: 1.6; }
+}
+</style>
+</head>
+<body>
+<div id="wrap">
+ <div id="paper">
+  <header id="header">
+    <span class="h-left">프로토타입</span>
+    <a class="logo" href="/"><i class="emblem"></i><strong><span class="pre">HUFS</span> Test Agent</strong><em>e-Class 시험 감독</em></a>
+    <div class="h-right"><a class="login" href="intro.html">서비스 소개</a><a class="login" href="proctor.html">감독관 화면</a></div>
+  </header>
+  <nav id="gnb"><a href="#exam">시험 응시</a><a href="#guide">응시 안내</a><a href="#helper">도우미 프로그램</a></nav>
+  <div class="gnb-frame"></div>
+
+  <div id="container">
+    <div>
+      <!-- 일정 -->
+      <div class="bar">일정</div>
+      <div class="sch">
+        <div class="sch-top">
+          <div class="sch-day"><div class="ym num" id="calMonth"></div><div class="dd num" id="calDay"></div><div class="wd" id="calToday"></div></div>
+          <div class="cal" id="cal"></div>
+        </div>
+        <div class="sch-list" id="schList">등록된 일정이 없습니다.</div>
+      </div>
+
+      <!-- 시험 응시 -->
+      <div class="title-01" id="exam"><span>시험 응시</span><span class="chip" id="examStatus">불러오는 중</span></div>
+      <div class="m-box">
+        <div class="exam-name" id="examTitle">&nbsp;</div>
+        <p id="examLine">&nbsp;</p>
+        <div class="facts" id="facts"></div>
+
+        <div class="join" id="joinBox" hidden>
+          <form id="joinForm" aria-describedby="joinMsg">
+            <div class="join-grid">
+              <label class="field"><span>학번<span class="req" aria-hidden="true">*</span></span><input class="input" id="no" inputmode="numeric" autocomplete="off" required></label>
+              <label class="field"><span>이름<span class="req" aria-hidden="true">*</span></span><input class="input" id="name" autocomplete="off" required></label>
+              <label class="field"><span>자리 <span class="faint" style="font-weight:normal">(선택)</span></span><input class="input" id="seat" autocomplete="off" placeholder="예: B-12"></label>
+            </div>
+            <div class="join-foot">
+              <button class="btn primary lg" id="joinBtn">시험 입장</button>
+              <span id="joinMsg" role="alert"></span>
+            </div>
+          </form>
+        </div>
+
+        <div class="join" id="meBox" hidden>
+          <div class="me-box">
+            <div class="avatar" id="meInitial"></div>
+            <div><b id="meLabel"></b><div class="muted" id="meStage"></div></div>
+            <span class="spacer"></span>
+            <button class="btn ghost sm" id="leaveBtn">다른 학생으로 입장</button>
+            <a class="btn primary lg" id="goBtn" href="exam.html">시험 전 점검 시작</a>
+          </div>
+        </div>
+        <div class="note" id="agentNote" style="margin-top:12px" hidden>도우미 프로그램이 이 브라우저를 열었습니다. 입장하면 자동으로 연결됩니다.</div>
+
+        <!-- 소명 자료 제출: 감독관이 요청했을 때만 보이고, 학생이 직접 고른 것만 올라간다 -->
+        <div id="evidenceBox" style="margin-top:14px" hidden>
+          <div class="note warn">
+            <b>감독관이 소명 자료를 요청했습니다.</b> <span id="evReason"></span><br>
+            아래 자료는 지금까지 <b>내 컴퓨터에만</b> 저장돼 있던 것입니다. <b>내가 올리기로 한 것만</b> 제출되며, 올리지 않을 수도 있습니다.
+          </div>
+          <div class="ev-rows">
+            <div class="ev-row">
+              <span class="ev-k">답안 타이핑 이력</span>
+              <button class="btn sm" id="evTyping">답안 타이핑 이력 제출</button>
+              <span class="muted" id="evTypingState" role="status"></span>
+            </div>
+            <div class="ev-row">
+              <span class="ev-k">화면 기록 (zip)</span>
+              <input type="file" id="evScreenFile" accept=".zip" aria-label="화면 기록 파일 고르기">
+              <button class="btn sm" id="evScreen">화면 기록 파일 제출</button>
+              <span class="muted" id="evScreenState" role="status"></span>
+            </div>
+            <div class="muted small">화면 기록 파일(zip)은 도우미 프로그램이 저장한 <code>HUFS 시험 소명자료</code> 폴더에 있습니다.</div>
+            <div class="row wrap">
+              <button class="btn ghost sm" id="evDecline">제출하지 않음</button>
+              <span class="muted" id="evMsg" role="status"></span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 공지사항 -->
+      <div class="title-01"><span>공지사항</span></div>
+      <ul class="notice">
+        <li><em>[시험] 시험 전에 도우미 프로그램을 먼저 실행해 주세요.</em></li>
+        <li><em>[시험] 시험 중에는 전체 화면이 유지됩니다. 다른 창으로 넘어가면 문제가 가려집니다.</em></li>
+        <li><em>[공통] 휴대폰·스마트 기기는 전원을 끄고 가방에 넣어 주세요. 시험장 신호를 탐지합니다.</em></li>
+        <li><em>[공통] 무선 이어폰은 케이스에 넣어 닫은 뒤 가방에 넣어 주세요.</em></li>
+        <li><em>[공통] 카메라·통신 기능이 있는 안경은 쓸 수 없습니다.</em></li>
+      </ul>
+
+      <!-- 응시 안내 -->
+      <div class="title-01" id="guide"><span>응시 안내</span></div>
+      <div class="m-box">
+        <ol class="steps">
+          <li><b>도우미 프로그램 실행</b> — 이 컴퓨터에서 HUFS Test Agent 프로그램을 켭니다. 켜져 있는 금지 프로그램을 검사합니다.</li>
+          <li><b>시험 전 점검</b> — 금지 프로그램을 모두 끄고 유의사항에 동의합니다. 통과해야 시험을 시작할 수 있습니다.</li>
+          <li><b>전체 화면으로 응시</b> — 감독관이 시작하면 문제가 나타납니다. 시험 화면을 벗어나면 문제가 가려지고 기록됩니다.</li>
+        </ol>
+        <div class="two">
+          <div><b>시험 중 감독관에게 기록되는 것</b>
+            <ul><li>답안과 제출 시각</li><li>시험 화면을 벗어난 횟수와 시간</li><li>붙여넣기 시도, 타이핑 없이 한 번에 들어온 답</li><li>금지 프로그램을 켰는지 (프로그램 이름·창 제목)</li><li>시험 화면 대신 앞에 둔 창 (프로그램 이름·창 제목)</li><li>시험장 주변 기기의 블루투스·와이파이 신호</li><li>감독관 노트북이 의심 기기를 잡았을 때, 내 PC에서 잰 그 기기의 신호 세기 (어느 자리 근처인지 찾는 데만 씀)</li></ul></div>
+          <div><b>감독관에게 가지 않는 것</b>
+            <ul><li>키보드 입력</li><li>웹캠 영상</li><li>통신 내용과 파일</li><li>켜져 있는 다른 프로그램의 목록</li><li>내 PC 주변 기기·와이파이의 이름과 목록</li><li>화면 기록과 답안 타이핑 이력 (내 컴퓨터에만 저장되고, 내가 직접 제출할 때만 전달됩니다)</li></ul></div>
+        </div>
+      </div>
+    </div>
+
+    <aside>
+      <div class="icon-box">
+        <div class="side-title">Quick Menu</div>
+        <div class="icons">
+          <a href="#exam"><svg viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="1.5"/><path d="M8.5 8h7M8.5 12h7M8.5 16h4"/></svg>시험 응시</a>
+          <a href="/download/agent"><svg viewBox="0 0 24 24"><path d="M12 4v11M7.5 11l4.5 4.5 4.5-4.5M5 20h14"/></svg>도우미 받기</a>
+          <a href="proctor.html"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c.8-4 3.4-6 7-6s6.200 2 7 6"/></svg>감독관</a>
+        </div>
+      </div>
+
+      <div class="side-box" id="helper">
+        <div class="side-title">도우미 프로그램</div>
+        <div class="stack">
+          <!-- exe 가 있을 때 (감독 서버 PC에서 build_agent_exe.bat 으로 만든 경우) -->
+          <div class="stack" id="helperExe" hidden>
+            <p>시험을 보는 컴퓨터(Windows)에서 내려받아 실행하세요. 따로 설치할 것이 없고, 실행하면 시험 사이트가 자동으로 열립니다.</p>
+            <div class="dl-main">
+              <a class="btn primary lg" href="/download/agent.exe"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7.5 11l4.5 4.5 4.5-4.5M5 20h14"/></svg>프로그램 내려받기 (.exe)</a>
+              <small>Windows · 약 10MB · 받은 파일을 그대로 실행</small>
+            </div>
+            <p class="small muted py-line">Python이 있는 컴퓨터에서는 아래 명령으로도 실행할 수 있습니다.</p>
+          </div>
+          <p id="helperPy">시험을 보는 컴퓨터에서 실행합니다. 추가 설치 없이 Python만 있으면 됩니다 (Windows).</p>
+          <div class="code" id="cmd"></div>
+          <div class="row wrap">
+            <a class="btn sm" href="/download/agent.py" id="pyDl">프로그램 내려받기</a>
+            <button class="btn sm" id="copyCmd" type="button">명령 복사</button>
+          </div>
+        </div>
+      </div>
+    </aside>
+  </div>
+ </div>
+
+ <footer id="footer">
+  <div>
+    <div class="f-name"><i></i><span><span class="pre">HUFS</span> Test Agent</span></div>
+    2026 AI 캠퍼스 바이브코딩 경진대회 출품작 (프로토타입)<br>
+    한국외국어대학교 e-Class 공식 서비스가 아니며, 비밀번호를 묻지 않습니다.<br>
+    키보드 입력·웹캠 영상·통신 내용은 수집하지 않습니다. 화면 기록은 학생 컴퓨터에만 저장됩니다.
+  </div>
+  <div class="cols">
+    <div><b>시험</b><a href="#exam">시험 응시</a><a href="#guide">응시 안내</a></div>
+    <div><b>프로그램</b><a href="#helper">도우미 프로그램</a><a href="/download/agent">내려받기</a></div>
+    <div><b>감독</b><a href="proctor.html">감독관 화면</a><a href="report.html">감독 보고서</a></div>
+  </div>
+ </footer>
+</div>
+
+<script src="assets/common.js"></script>
+<script>
+const { $, esc, api, session, agentId, toast } = HTA;
+let exam = null, me = null;
+
+if (agentId.capture()) $("#agentNote").hidden = false;
+
+const STATUS = { ready: ["준비 중", "info"], running: ["진행 중", "ok"], ended: ["종료", ""] };
+const STAGE = {
+  joined: "입장했습니다. 시험 전 점검을 시작하세요.",
+  check: "시험 전 점검을 하고 있습니다.",
+  ready: "점검을 통과했습니다. 감독관이 시작하면 문제가 나타납니다.",
+  exam: "시험을 보고 있습니다. 시험 화면으로 돌아가세요.",
+  submitted: "답안을 제출했습니다.",
+};
+
+function render() {
+  if (!exam) return;
+  const [txt, cls] = STATUS[exam.status];
+  $("#examStatus").textContent = txt; $("#examStatus").className = "chip " + cls;
+  $("#examTitle").textContent = exam.title;
+  $("#examLine").textContent = exam.status === "ended" ? "시험이 끝났습니다."
+    : exam.status === "running" ? "시험이 진행 중입니다. 지금 입장해도 남은 시간 동안 응시할 수 있습니다."
+    : "감독관이 시작하면 응시할 수 있습니다. 미리 입장해서 점검을 마쳐 두세요.";
+  const f = [`${exam.minutes}분`, `${exam.questionCount}문항`];
+  if (exam.fullscreenRequired) f.push("전체 화면 고정");
+  f.push("화면 이탈 시 바로 잠금");
+  if (exam.agentRequired) f.push("도우미 프로그램 필수");
+  $("#facts").innerHTML = f.map(x => `<span class="chip">${esc(x)}</span>`).join("");
+  $("#schList").innerHTML = exam.status === "ended" ? "등록된 일정이 없습니다."
+    : `<b>[시험]</b> ${esc(exam.title)} · ${exam.minutes}분 <span class="chip ${cls}">${txt}</span>`;
+  // 도우미 프로그램: exe 가 있으면 exe 를 먼저 안내하고, Python 으로 실행하는 방법은 그 아래에 둔다
+  $("#helperExe").hidden = !exam.helperExe; $("#helperPy").hidden = !!exam.helperExe;
+  $("#pyDl").textContent = exam.helperExe ? ".py 내려받기" : "프로그램 내려받기";
+  $("#pyDl").className = exam.helperExe ? "btn sm" : "btn primary";        // exe 가 없으면 .py 받기가 주 버튼
+
+  const joined = !!me;
+  $("#joinBox").hidden = joined || exam.status === "ended";
+  $("#meBox").hidden = !joined;
+  if (joined) {
+    $("#meInitial").textContent = me.name.slice(0, 1);
+    $("#meLabel").textContent = `${me.no} ${me.name}` + (me.seat ? ` · 자리 ${me.seat}` : "");
+    $("#meStage").textContent = STAGE[me.stage] || "";
+    const go = $("#goBtn");
+    go.hidden = me.submitted || exam.status === "ended";
+    go.textContent = me.stage === "exam" ? "시험 화면으로 돌아가기" : me.stage === "ready" ? "대기 화면으로" : "시험 전 점검 시작";
+  }
+  renderEvidence();
+}
+
+/* ------------------------------------------------------------ 소명 자료 제출 (학생이 직접 고른 것만 올라감) */
+const fmtKB = n => (n >= 1048576 ? (n / 1048576).toFixed(1) + " MB" : Math.max(1, Math.round(n / 1024)) + " KB");
+const timeStr = ms => new Date(ms).toLocaleTimeString("ko-KR", { hour12: false });
+const typingKeyName = () => `hta-typing-${exam.id}-${me.sid}`;
+function hasTyping() { try { return !!localStorage.getItem(typingKeyName()); } catch (e) { return false; } }
+function b64Bytes(bytes) { let s = ""; const CH = 0x8000; for (let i = 0; i < bytes.length; i += CH) s += String.fromCharCode.apply(null, bytes.subarray(i, i + CH)); return btoa(s); }
+function b64Text(str) { return b64Bytes(new TextEncoder().encode(str)); }
+let evBusy = false;
+function renderEvidence() {
+  const ev = me && me.evidence;
+  const show = !!(ev && ev.requested);
+  $("#evidenceBox").hidden = !show;
+  if (!show) return;
+  $("#evReason").textContent = ev.reason ? `사유: ${ev.reason}` : "";
+  const sub = ev.submitted || {};
+  $("#evTypingState").textContent = sub.typing ? `제출됨 (${fmtKB(sub.typing.bytes)} · ${timeStr(sub.typing.at)})` : hasTyping() ? "내 컴퓨터에 기록 있음" : "이 브라우저에 기록이 없습니다";
+  $("#evTyping").disabled = evBusy || !hasTyping();
+  $("#evScreenState").textContent = sub.screen ? `제출됨 (${fmtKB(sub.screen.bytes)} · ${timeStr(sub.screen.at)})` : "";
+  $("#evScreen").disabled = evBusy;
+  $("#evDecline").disabled = evBusy;
+  $("#evMsg").textContent = ev.declined ? "제출하지 않음을 선택했습니다. 원하면 다시 제출할 수 있습니다." : "";
+}
+async function evSubmit(kind, filename, dataB64, meta) {
+  evBusy = true; renderEvidence();
+  try {
+    const r = await api("/api/evidence/submit", { sid: me.sid, kind, filename, dataB64, meta: meta || {} });
+    if (r.me) me = r.me;
+    toast("제출했습니다.", "ok", 3000);
+  } catch (e) { toast(e.error || "제출하지 못했습니다.", "danger"); }
+  evBusy = false; renderEvidence();
+}
+$("#evTyping").onclick = () => {
+  let raw; try { raw = localStorage.getItem(typingKeyName()); } catch (e) {}
+  if (!raw) return toast("이 컴퓨터에 저장된 타이핑 이력이 없습니다.");
+  let n = 0; try { n = (JSON.parse(raw).events || []).length; } catch (e) {}
+  evSubmit("typing", `답안타이핑이력_${me.no}.json`, b64Text(raw), { events: n });
+};
+$("#evScreen").onclick = () => {
+  const f = $("#evScreenFile").files[0];
+  if (!f) return toast("화면 기록 zip 파일을 먼저 선택하세요.");
+  if (f.size > 100 * 1024 * 1024) return toast("파일이 너무 큽니다 (100MB 이하).");
+  const fr = new FileReader();
+  fr.onload = () => evSubmit("screen", f.name || "화면기록.zip", b64Bytes(new Uint8Array(fr.result)), { size: f.size, name: f.name });
+  fr.onerror = () => toast("파일을 읽지 못했습니다.");
+  fr.readAsArrayBuffer(f);
+};
+$("#evDecline").onclick = async () => {
+  if (!confirm("소명 자료를 제출하지 않겠습니까? 원하면 나중에 다시 제출할 수 있습니다.")) return;
+  try { await api("/api/evidence/decline", { sid: me.sid }); toast("제출하지 않음으로 표시했습니다.", "", 3000); refresh(); }
+  catch (e) { toast(e.error, "danger"); }
+};
+
+async function refresh() {
+  try {
+    const s = session.get();
+    if (s) {
+      try {
+        const r = await api("/api/me?sid=" + encodeURIComponent(s.sid));
+        exam = r.exam; me = r.me;
+        if (s.examId !== exam.id) { session.clear(); me = null; }
+      } catch (e) {
+        if (e.status === 404) { session.clear(); me = null; exam = await api("/api/exam"); } else throw e;
+      }
+    } else {
+      exam = await api("/api/exam"); me = null;
+    }
+    render();
+  } catch (e) {
+    $("#examStatus").textContent = "서버 연결 끊김"; $("#examStatus").className = "chip danger";
+  }
+}
+
+$("#joinForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  $("#joinBtn").disabled = true; $("#joinMsg").textContent = "";
+  try {
+    const r = await api("/api/join", { no: $("#no").value, name: $("#name").value, seat: $("#seat").value });
+    session.set({ sid: r.sid, label: r.label, examId: r.exam.id });
+    await refresh();
+  } catch (err) {
+    $("#joinMsg").textContent = err.error;                       // 모양은 CSS (#joinMsg:not(:empty))
+  }
+  $("#joinBtn").disabled = false;
+});
+$("#leaveBtn").onclick = () => { session.clear(); me = null; render(); };
+
+// 도우미 프로그램 실행 명령
+const cmd = `python hufs_test_agent.py --server ${location.origin}`;
+$("#cmd").textContent = cmd;
+$("#copyCmd").onclick = async () => {
+  try { await navigator.clipboard.writeText(cmd); toast("명령을 복사했습니다", "ok", 2500); }
+  catch (e) { toast("복사하지 못했습니다. 직접 선택해서 복사하세요."); }
+};
+
+// 이번 달 달력 (e-Class 일정 상자 모양: 일요일 빨강, 토요일 파랑, 오늘 청록)
+(function calendar() {
+  const now = new Date(), y = now.getFullYear(), m = now.getMonth(), W = "일월화수목금토";
+  $("#calMonth").textContent = `${y}.${String(m + 1).padStart(2, "0")}`;
+  $("#calDay").textContent = now.getDate();
+  $("#calToday").textContent = `(${W[now.getDay()]}요일)`;
+  const first = new Date(y, m, 1).getDay(), days = new Date(y, m + 1, 0).getDate(), prev = new Date(y, m, 0).getDate();
+  const cls = i => i % 7 === 0 ? "sun" : i % 7 === 6 ? "sat" : "";
+  let h = W.split("").map((d, i) => `<div class="dow ${cls(i)}">${d}</div>`).join(""), i = 0;
+  for (let k = first - 1; k >= 0; k--, i++) h += `<div class="d out">${prev - k}</div>`;
+  for (let d = 1; d <= days; d++, i++) h += `<div class="d ${cls(i)}">${d === now.getDate() ? `<span class="today">${d}</span>` : d}</div>`;
+  for (let d = 1; i % 7 !== 0; d++, i++) h += `<div class="d out">${d}</div>`;
+  $("#cal").innerHTML = h;
+})();
+
+refresh();
+setInterval(refresh, 4000);
+</script>
+</body>
+</html>

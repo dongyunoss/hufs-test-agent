@@ -1,0 +1,254 @@
+[
+  {
+    "id": "chatgpt",
+    "name": "ChatGPT",
+    "category": "AI 프로그램",
+    "exe": [
+      "chatgpt.exe"
+    ],
+    "product": [
+      "chatgpt"
+    ],
+    "window": [],
+    "enabled": true
+  },
+  {
+    "id": "claude",
+    "name": "Claude",
+    "category": "AI 프로그램",
+    "exe": [
+      "claude.exe"
+    ],
+    "product": [
+      "claude"
+    ],
+    "window": [],
+    "enabled": true
+  },
+  {
+    "id": "copilot",
+    "name": "Microsoft Copilot",
+    "category": "AI 프로그램",
+    "exe": [
+      "copilot.exe"
+    ],
+    "product": [
+      "microsoft copilot"
+    ],
+    "window": [],
+    "enabled": true
+  },
+  {
+    "id": "perplexity",
+    "name": "Perplexity",
+    "category": "AI 프로그램",
+    "exe": [
+      "perplexity.exe"
+    ],
+    "product": [
+      "perplexity"
+    ],
+    "window": [],
+    "enabled": true
+  },
+  {
+    "id": "anydesk",
+    "name": "AnyDesk",
+    "category": "원격 제어",
+    "exe": [
+      "anydesk.exe"
+    ],
+    "product": [
+      "anydesk"
+    ],
+    "window": [],
+    "enabled": true
+  },
+  {
+    "id": "teamviewer",
+    "name": "TeamViewer",
+    "category": "원격 제어",
+    "exe": [
+      "teamviewer.exe",
+      "teamviewer_desktop.exe",
+      "tv_w32.exe",
+      "tv_x64.exe"
+    ],
+    "product": [
+      "teamviewer"
+    ],
+    "window": [],
+    "enabled": true
+  },
+  {
+    "id": "crd",
+    "name": "Chrome 원격 데스크톱",
+    "category": "원격 제어",
+    "exe": [
+      "remoting_host.exe",
+      "remoting_desktop.exe"
+    ],
+    "product": [],
+    "window": [],
+    "enabled": true
+  },
+  {
+    "id": "rustdesk",
+    "name": "RustDesk",
+    "category": "원격 제어",
+    "exe": [
+      "rustdesk.exe"
+    ],
+    "product": [],
+    "window": [],
+    "enabled": true
+  },
+  {
+    "id": "mstsc",
+    "name": "원격 데스크톱 연결",
+    "category": "원격 제어",
+    "exe": [
+      "mstsc.exe"
+    ],
+    "product": [],
+    "window": [],
+    "enabled": true
+  },
+  {
+    "id": "obs",
+    "name": "OBS Studio",
+    "category": "화면 녹화·공유",
+    "exe": [
+      "obs64.exe",
+      "obs32.exe",
+      "obs.exe"
+    ],
+    "product": [
+      "obs studio"
+    ],
+    "window": [],
+    "enabled": true
+  },
+  {
+    "id": "bandicam",
+    "name": "반디캠",
+    "category": "화면 녹화·공유",
+    "exe": [
+      "bdcam.exe"
+    ],
+    "product": [],
+    "window": [],
+    "enabled": true
+  },
+  {
+    "id": "zoom",
+    "name": "Zoom",
+    "category": "화면 녹화·공유",
+    "exe": [
+      "zoom.exe"
+    ],
+    "product": [],
+    "window": [],
+    "enabled": true
+  },
+  {
+    "id": "snip",
+    "name": "캡처 도구",
+    "category": "화면 녹화·공유",
+    "exe": [
+      "snippingtool.exe"
+    ],
+    "product": [],
+    "window": [],
+    "enabled": true
+  },
+  {
+    "id": "kakaotalk",
+    "name": "카카오톡",
+    "category": "메신저",
+    "exe": [
+      "kakaotalk.exe"
+    ],
+    "product": [
+      "kakaotalk"
+    ],
+    "window": [],
+    "enabled": true
+  },
+  {
+    "id": "discord",
+    "name": "Discord",
+    "category": "메신저",
+    "exe": [
+      "discord.exe"
+    ],
+    "product": [
+      "discord"
+    ],
+    "window": [],
+    "enabled": true
+  },
+  {
+    "id": "slack",
+    "name": "Slack",
+    "category": "메신저",
+    "exe": [
+      "slack.exe"
+    ],
+    "product": [],
+    "window": [],
+    "enabled": true
+  },
+  {
+    "id": "telegram",
+    "name": "Telegram",
+    "category": "메신저",
+    "exe": [
+      "telegram.exe"
+    ],
+    "product": [],
+    "window": [],
+    "enabled": true
+  },
+  {
+    "id": "line",
+    "name": "LINE",
+    "category": "메신저",
+    "exe": [
+      "line.exe"
+    ],
+    "product": [],
+    "window": [],
+    "enabled": true
+  },
+  {
+    "id": "teams",
+    "name": "Microsoft Teams",
+    "category": "메신저",
+    "exe": [
+      "ms-teams.exe",
+      "teams.exe"
+    ],
+    "product": [],
+    "window": [],
+    "enabled": true
+  },
+  {
+    "id": "web-ai",
+    "name": "AI 웹사이트 창",
+    "category": "AI 웹사이트 창",
+    "exe": [],
+    "product": [],
+    "window": [
+      "chatgpt",
+      "claude",
+      "gemini",
+      "copilot",
+      "perplexity",
+      "뤼튼",
+      "wrtn",
+      "deepseek"
+    ],
+    "enabled": true
+  }
+]
