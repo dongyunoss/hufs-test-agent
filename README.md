@@ -37,18 +37,11 @@
 ## 구성
 
 ```mermaid
-flowchart TB
-  subgraph PC["학생 PC (Windows) — 학생마다 한 대"]
-    direction LR
-    EX["시험 화면<br/>(브라우저)"]
-    AG["도우미 프로그램<br/>(exe)"]
-  end
-  subgraph LAP["감독관 노트북"]
-    direction LR
-    SG["기기 탐지<br/>signals.py"] -- "주변 무선 신호" --> SV["감독 서버<br/>app.py"] --> PR["감독관 화면<br/>/proctor.html"]
-  end
-  EX -- "화면 이탈 · 답안" --> SV
-  AG -- "금지 프로그램 · 앞에 둔 창 · 신호 세기" --> SV
+flowchart LR
+  EX["<b>학생 PC</b><br/>시험 화면 (브라우저)"] -- "화면 이탈 · 답안" --> SV
+  AG["<b>학생 PC</b><br/>도우미 프로그램 (exe)"] -- "금지 프로그램 · 앞에 둔 창<br/>의심 기기 신호 세기" --> SV
+  SG["<b>감독관 노트북</b><br/>기기 탐지 (signals.py)"] -- "주변 무선 신호" --> SV
+  SV["<b>감독관 노트북</b><br/>감독 서버 (app.py)"] --> PR["감독관 화면<br/>/proctor.html"]
 ```
 
 - 감독 서버는 Python 표준 라이브러리만으로 돌아갑니다. 블루투스 탐지에만 [`bleak`](requirements.txt)이 필요합니다.
