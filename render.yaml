@@ -1,0 +1,26 @@
+# Render 무료 서버에 감독 서버를 올리는 설정 (Blueprint). 사용법은 README 의 'Render에 올리기'.
+# 노트북 없이 학생 화면·감독관 화면이 고정 https 주소로 열립니다. 기기 탐지는 시연 노트북에서
+# run_station.bat https://<이 서비스 주소> 를 켜야 감독관 화면에 나옵니다 (클라우드에는 블루투스가 없음).
+services:
+  - type: web
+    name: hufs-test-agent
+    runtime: python
+    plan: free
+    region: singapore
+    # 학생이 내려받을 도우미 프로그램 exe 는 저장소에 넣지 않으므로 Releases 에서 받아 해시를 확인한다.
+    # (도우미 프로그램을 고쳐 exe 를 새로 만들면 새 Release 를 올리고 아래 주소와 해시를 바꾸세요)
+    buildCommand: >-
+      curl -fsSL -o agent/HUFS-Test-Agent.exe
+      https://github.com/dongyunoss/hufs-test-agent/releases/download/v0.2.0/HUFS-Test-Agent.exe &&
+      echo "bf0d7f90055d2c92955d3dfffd202ad02b3ae4ae450c8bf709ce1b0d35f03adf  agent/HUFS-Test-Agent.exe" | sha256sum -c -
+    # 클라우드 모드: 감독관 화면은 어디서 열든 감독관 코드(HUFS_PROCTOR_KEY)가 필요하다.
+    # --demo: 시연 노트북의 신호 중계가 '시연용 가짜 신호'를 보낼 때 자리 찾기 시연 값을 만들어 준다.
+    startCommand: python -u server/app.py --cloud --host 0.0.0.0 --port $PORT --demo
+    healthCheckPath: /api/exam
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.10
+      - key: PYTHONUTF8
+        value: "1"
+      - key: HUFS_PROCTOR_KEY       # 감독관 코드. Render 가 처음 만들 때 무작위로 정함 (대시보드 Environment 에서 보고 바꿀 수 있음)
+        generateValue: true
