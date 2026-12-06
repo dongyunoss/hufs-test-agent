@@ -15,3 +15,7 @@ deploy/*.tar.gz
 
 # 발표 자료 — 시스템 코드가 아니고 파일이 커서 넣지 않습니다
 presentation/
+
+# 인터넷 시연(run_demo_public.bat): Cloudflare 터널 프로그램과 실행 기록
+tools/cloudflared.exe
+logs/

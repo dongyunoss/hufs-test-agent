@@ -869,13 +869,15 @@ class App:
             "evidence": {"requested": bool(st["evidence"]["requested"]), "declined": st["evidence"]["declined"],
                          "submitted": sorted(st["evidence"]["submitted"].keys())}}
 
-    def state(self, via: str = "") -> dict:
-        """via = 감독관이 이 서버를 연 주소(Host). 클라우드에서는 서버가 자기 공인 주소를 모르므로 이것을 학생 접속 주소로 쓴다."""
+    def state(self, via: str = "", proto: str = "") -> dict:
+        """via = 감독관이 이 서버를 연 주소(Host). 클라우드에서는 서버가 자기 공인 주소를 모르므로 이것을 학생 접속 주소로 쓴다.
+        proto = 앞단(터널·프록시)이 알려 준 X-Forwarded-Proto. https 로 들어왔으면 학생 접속 주소도 https 로."""
         sig = self.monitor.public()                      # self.lock 밖에서
         with self.lock:
             ip = "127.0.0.1" if self.host == "127.0.0.1" else lan_ip()
             via = "".join(c for c in via[:80] if c.isalnum() or c in ".-:[]")
-            join = f"http://{via}/" if self.cloud and via else f"http://{ip}:{self.port}/"
+            scheme = "https" if proto.strip().lower() == "https" else "http"
+            join = f"{scheme}://{via}/" if self.cloud and via else f"http://{ip}:{self.port}/"
             studs = sorted((self.summary(s) for s in self.students.values()), key=lambda s: (s["seat"] or "~", s["no"]))
             sig = self.with_where(sig)
             near: dict[str, list] = {}                   # 머무는 의심 기기가 근처라고 나온 자리 → 자리 카드에 표시
@@ -1210,7 +1212,7 @@ class Handler(SimpleHTTPRequestHandler):
         if not self.is_proctor():
             return self.send_json({"error": "감독관 코드가 필요합니다.", "needKey": True}, 403)
         if p == "/api/admin/state":
-            return self.guard(lambda: APP.state(self.headers.get("Host") or ""))
+            return self.guard(lambda: APP.state(self.headers.get("Host") or "", self.headers.get("X-Forwarded-Proto") or ""))
         if p == "/api/admin/student":
             def f():
                 with APP.lock:
