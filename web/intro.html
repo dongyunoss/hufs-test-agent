@@ -402,6 +402,15 @@ h2 .dim { color: var(--muted); }
 .limits li { padding: 22px 0 22px; border-bottom: 1px solid var(--line); }
 .limits h3 { font-size: 1.14rem; line-height: 1.4; font-weight: 800; letter-spacing: -.02em; margin-bottom: 6px; }
 .limits p { font-size: 15.5px; line-height: 1.6; color: var(--muted); }
+/* 향후 사용 방안: 번호 네 단계 */
+.plan { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin: 28px 0 0; padding: 0; list-style: none; counter-reset: none; }
+.plan li { position: relative; padding: 20px 20px 22px; background: #fff; border: 1px solid var(--line); border-radius: var(--r-lg); }
+.plan li:not(:last-child)::after { content: ""; position: absolute; top: 36px; right: -17px; width: 18px; height: 2px; background: var(--site); }
+.plan .pn { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--site); color: #fff; font-weight: 800; font-size: 15px; }
+.plan h3 { margin: 14px 0 6px; font-size: 1.08rem; line-height: 1.4; font-weight: 800; letter-spacing: -.02em; }
+.plan p { font-size: 15px; line-height: 1.6; color: var(--muted); }
+@media (max-width: 940px) { .plan { grid-template-columns: repeat(2, minmax(0, 1fr)); } .plan li::after { display: none; } }
+@media (max-width: 640px) { .plan { grid-template-columns: 1fr; } }
 .clue { margin-top: 26px; font-size: 1.12rem; font-weight: 700; }
 
 /* ------------------------------------------------------------ 시작하기 */
@@ -907,12 +916,26 @@ footer nav a:hover, footer nav a:focus-visible { background-size: 100% 1.5px; }
   <div class="wrap">
     <h2>한계</h2>
     <ul class="limits">
-      <li><h3>무선을 끈 기기는 탐지할 수 없습니다</h3><p>블루투스를 끄고 LTE만 사용하는 휴대폰은 신호로 찾을 수 없습니다.</p></li>
-      <li><h3>위치는 '근처'까지만 압니다</h3><p>신호 세기로 가장 가까운 자리를 보여 주지만 옆자리와 헷갈릴 수 있어, 마지막 확인은 감독관이 합니다.</p></li>
-      <li><h3>도우미 프로그램은 Windows 전용입니다</h3><p>Mac 등 다른 운영체제에서는 프로그램 차단을 쓸 수 없습니다.</p></li>
-      <li><h3>화면 밖의 행위는 막지 못합니다</h3><p>듀얼 모니터나 휴대폰으로 화면을 찍는 일은 감독관이 직접 살펴야 합니다.</p></li>
+      <li><h3>신호를 내지 않는 기기는 찾지 못합니다</h3><p>블루투스를 끄거나 LTE만 쓰는 휴대폰은 잡을 신호가 없습니다.</p></li>
+      <li><h3>화면 밖의 부정행위는 보이지 않습니다</h3><p>두 번째 모니터, 가상 머신, 휴대폰 촬영은 감독관이 직접 살펴야 합니다.</p></li>
+      <li><h3>촘촘히 붙어 앉은 교실에서는 자리가 헷갈릴 수 있습니다</h3><p>몸과 책상에 신호가 가려 옆자리와 혼동될 수 있어, 마지막 확인은 감독관이 합니다.</p></li>
+      <li><h3>도우미 프로그램을 설치할 수 없으면 기능이 줄어듭니다</h3><p>금지 프로그램 차단, 화면 기록, 자리 찾기를 쓸 수 없습니다. 도우미는 현재 Windows용입니다.</p></li>
     </ul>
     <p class="statement" id="clue">이 시스템은 감독관을 <mark>대체하지&nbsp;않으며</mark>, 감독관이 <mark>확인할&nbsp;곳을 알려&nbsp;줍니다</mark>.</p>
+  </div>
+</section>
+
+<!-- ================================================================ 6-2. 향후 사용 방안 (발표자료와 같은 네 단계) -->
+<section id="plan">
+  <div class="wrap">
+    <h2>향후 사용 방안</h2>
+    <p class="lead">한 시험실에서 먼저 확인한 뒤, 학교 시스템과 연결해 단계적으로 넓혀 갑니다.</p>
+    <ol class="plan">
+      <li><span class="pn" aria-hidden="true">1</span><h3>시범 운영</h3><p>한 시험실에서 AI 안경과 여러 PC로 탐지·자리 정확도를 확인합니다.</p></li>
+      <li><span class="pn" aria-hidden="true">2</span><h3>실제 eClass 시스템과 연결</h3><p>학교 계정으로 입장해 본인을 확인하고 시험을 바로 연결합니다.</p></li>
+      <li><span class="pn" aria-hidden="true">3</span><h3>전산 부서 협조로 시스템 배포</h3><p>학교 서버에서 운영하고 시험실 PC에 도우미를 미리 설치합니다.</p></li>
+      <li><span class="pn" aria-hidden="true">4</span><h3>규정·소명 절차 마련 후 확대</h3><p>감독 안내와 소명 절차를 정한 뒤 다른 시험으로 넓힙니다.</p></li>
+    </ol>
   </div>
 </section>
 
