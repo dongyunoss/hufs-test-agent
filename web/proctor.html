@@ -516,7 +516,9 @@ function renderSignals() {
   $("#sigMode").className = "chip " + mc; $("#sigMode").dataset.t = mt;
   // 클라우드 서버: 신호는 교실 노트북의 station.py 가 듣는다 (g.station). 연결이 없으면 버튼을 잠근다
   const noStn = !!g.station && !g.station.online;
-  $("#bBase").disabled = noStn || g.mode === "baseline"; $("#bSeat").disabled = noStn || g.mode !== "watch";
+  // 교실 노트북 없이 학생 PC 도우미들이 들을 때 (g.helpers): 학생 PC는 학생이 와야 켜지므로 빈 교실 기준선은 없다
+  const hm = g.helpers;
+  $("#bBase").disabled = noStn || !!hm || g.mode === "baseline"; $("#bSeat").disabled = noStn || g.mode !== "watch";
   $("#bWatch").disabled = noStn || g.mode === "watch"; $("#bStop").disabled = noStn || g.mode === "off";
   $("#bFake").hidden = !g.demo; $("#bFake").disabled = noStn;
   // 세 단계 칸: 무엇을 하는 단계인지 + 잰 결과 (재는 중이면 남은 초)
@@ -526,16 +528,17 @@ function renderSignals() {
     el.classList.toggle("now", state === "now"); el.classList.toggle("done", state === "done");
   };
   const B = g.baseline, S = g.seated;
-  step($("#bBase"), g.mode === "baseline" ? `재는 중 ${left(g.baselineEnd)}초` : B.at ? `기기 ${B.ble + B.wifi}개 기록` : "입장 전 60초",
-    g.mode === "baseline" ? "now" : B.at ? "done" : "");
+  step($("#bBase"), hm ? "학생 PC로 들을 때는 없음" : g.mode === "baseline" ? `재는 중 ${left(g.baselineEnd)}초` : B.at ? `기기 ${B.ble + B.wifi}개 기록` : "입장 전 60초",
+    hm ? "" : g.mode === "baseline" ? "now" : B.at ? "done" : "");
   step($("#bSeat"), g.mode === "seated" ? `재는 중 ${left(g.seatedEnd)}초` : S ? `기기 ${S.wifi + S.phoneBle + S.bleSuspects}개 기록` : "시작 때 자동",
     g.mode === "seated" ? "now" : S ? "done" : "");
   step($("#bWatch"), g.mode === "watch" ? "감시 중" : g.mode === "off" ? "꺼짐" : "기준선 뒤 자동", g.mode === "watch" ? "now" : "");
-  $("#bBase").title = "학생이 들어오기 전, 빈 교실의 신호를 60초 동안 기록합니다." + (B.at ? `
+  $("#bBase").title = hm ? "학생 PC 도우미들이 들을 때는 학생이 들어오기 전 PC가 꺼져 있어 빈 교실 기준선을 잴 수 없습니다. 시험을 시작할 때 재는 착석 기준선을 씁니다." : "학생이 들어오기 전, 빈 교실의 신호를 60초 동안 기록합니다." + (B.at ? `
 기록: 블루투스 ${B.ble} · 와이파이 ${B.wifi} · 휴대폰류 ${B.phoneBle}` : "");
   $("#bSeat").title = "학생이 모두 앉은 지금의 신호를 기록합니다. 시험을 시작하면 자동으로 잽니다." + (S ? `
 기록: 와이파이 ${S.wifi} · 휴대폰류 ${S.phoneBle} · 이어폰·글라스 ${S.bleSuspects}` : "");
   $("#sigLine").textContent = [g.station && g.station.online ? `교실 노트북 ${g.station.host || ""} 연결됨` : "",
+    hm && g.mode !== "off" ? `학생 PC ${hm.listening}대가 듣는 중` : "",
     L.at ? `방금 잡힌 신호: 블루투스 ${L.ble} · 와이파이 ${L.wifi}` : g.mode === "off" ? "듣지 않는 중" : ""].filter(Boolean).join(" · ");
   const errs = [g.errors.ble, g.errors.wifi].filter(Boolean);
   if (noStn) errs.push(`교실 노트북에서 실행: python server/station.py --server ${location.origin}`);
@@ -568,7 +571,11 @@ function renderSignals() {
   if (by("passing").length) h += `<div class="sig-h">지나가는 신호 — 아직 알리지 않음</div>` + by("passing").map(card).join("");
   if (by("base").length) h += `<div class="sig-h">기준선에 이미 있던 의심 기기 ${by("base").length}개</div>`;
   if (by("ignored").length) h += `<div class="sig-h">확인 후 무시한 신호 ${by("ignored").length}개</div>`;
-  $("#sigList").innerHTML = h || `<div class="empty">${g.mode === "off" ? "학생이 들어오기 전에 ① 빈 교실 기준선을 눌러 주세요." : "의심 신호가 없습니다."}</div>`;
+  const empty = hm
+    ? (g.mode === "off" ? "학생 PC의 도우미 프로그램이 주변 신호를 함께 듣습니다. 시험을 시작하면 저절로 감시하고, 지금부터 들으려면 ③ 감시를 누르세요."
+      : hm.listening ? "의심 신호가 없습니다." : "듣고 있는 학생 PC가 아직 없습니다 (도우미 프로그램을 켜고 입장한 학생이 있어야 합니다).")
+    : g.mode === "off" ? "학생이 들어오기 전에 ① 빈 교실 기준선을 눌러 주세요." : "의심 신호가 없습니다.";
+  $("#sigList").innerHTML = h || `<div class="empty">${esc(empty)}</div>`;
 }
 
 function renderFeed() {

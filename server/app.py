@@ -317,6 +317,139 @@ class RelayMonitor:
         return out
 
 
+# ====================================================================== 학생 PC 가 듣는 신호 (클라우드 모드, 교실 노트북이 없을 때)
+SCOUT_KEY = re.compile(r"[bw]-[0-9a-f]{16}")
+SCOUT_KINDS = {"ble": {"glasses", "earbuds"}, "wifi": {"hotspot", "hotspot?"}}
+SCOUT_WHY_NAME = {"glasses": "기기 이름이 AI 글라스 이름 모양", "earbuds": "기기 이름이 이어폰 이름 모양"}
+SCOUT_WHY_WIFI = "와이파이 이름이 휴대폰 핫스팟 모양 (iPhone·Galaxy 등)"
+# 도우미가 보낸 '까닭'은 이 목록에 있는 것만 그대로 쓴다 (학생 PC 가 보낸 아무 글이나 감독관 화면에 띄우지 않게)
+SCOUT_WHY_OK = ({f"블루투스 제조사 번호 0x{c:04X} {n}" for c, n in SIG.GLASSES_COMPANY.items()}
+                | {"Apple 근접 페어링 신호 (AirPods·Beats 계열 이어폰)",
+                   "Fast Pair 신호 (이어폰·헤드폰·워치 등 블루투스 액세서리)",
+                   "임의 주소(휴대폰 핫스팟에 흔함)", SCOUT_WHY_WIFI} | set(SCOUT_WHY_NAME.values()))
+SCOUT_WINDOW_MS = 13_000      # 한 바퀴(10초)에 쓰는 학생 PC 보고: 이 안에 온 것만
+
+
+class HelperMonitor(SIG.Monitor):
+    """교실 노트북 없이, 학생 PC 도우미들이 들은 '의심 기기'를 모아 SIG.Monitor 의 판단에 그대로 넣는다
+    (지나가는 신호 거르기, 착석 기준선, 시험 중 새로 켜짐, 5분 되풀이 줄이기).
+
+    도우미는 AI 글라스·무선 이어폰·휴대폰 핫스팟으로 분류된 것만 보낸다: 종류, 까닭, 세기, 그리고 이 서버가 준
+    값으로 가린 주소(되돌릴 수 없음). 기기 이름·와이파이 이름, 그 밖의 주변 기기 목록은 받지 않는다.
+    휴대폰으로 보이는 블루투스는 개수만 받는다. 빈 교실 기준선은 학생 PC 가 켜지기 전이라 잴 수 없다.
+    """
+
+    def __init__(self, emit, demo: bool):
+        super().__init__(emit, demo)
+        self.salt = secrets.token_hex(8)        # 도우미가 기기 주소를 가릴 때 쓰는 값 (서버를 켤 때마다 바뀜)
+        self.heard_lock = threading.Lock()      # emit 을 부르는 동안에는 쥐지 않는다 (APP.lock 과 엇갈리지 않게)
+        self.heard: dict[str, dict] = {}        # 도우미 → 마지막으로 보낸 의심 기기
+        self.listening = 0
+
+    def take(self, agent_id: str, data, t: int) -> list[dict]:
+        """도우미 하나가 보낸 의심 기기 목록을 받아 둔다. 말이 되는 것만 남기고, 남긴 것을 돌려준다 (자리 찾기용)."""
+        if not isinstance(data, dict):
+            return []
+        items = []
+        for src in ("ble", "wifi"):
+            for x in (data.get(src) or [])[:30] if isinstance(data.get(src), list) else []:
+                if not isinstance(x, dict):
+                    continue
+                k, kind, v = str(x.get("k") or ""), x.get("kind"), x.get("v")
+                if not SCOUT_KEY.fullmatch(k) or k[0] != src[0] or kind not in SCOUT_KINDS[src]:
+                    continue
+                if isinstance(v, bool) or not isinstance(v, (int, float)):
+                    continue
+                if not (-127 <= v <= 0 if src == "ble" else 0 <= v <= 100):
+                    continue
+                why = x.get("why") if x.get("why") in SCOUT_WHY_OK else "학생 PC가 들은 의심 신호"
+                items.append({"src": src, "k": k, "kind": kind, "why": why, "v": int(v)})
+        phones = data.get("phoneBle")
+        phones = phones if isinstance(phones, int) and not isinstance(phones, bool) and 0 <= phones <= 300 else 0
+        with self.heard_lock:
+            self.heard[agent_id] = {"t": t, "items": items, "phoneBle": phones}
+        return items
+
+    def collect(self, t: int):
+        """이번 바퀴에 학생 PC 들이 보낸 것을 합친다: 같은 기기는 가장 센 값 하나로."""
+        with self.heard_lock:
+            for a in [a for a, h in self.heard.items() if t - h["t"] > 60_000]:
+                del self.heard[a]
+            fresh = [h for h in self.heard.values() if t - h["t"] <= SCOUT_WINDOW_MS]
+        self.listening = len(fresh)
+        ble: dict[str, dict] = {}
+        wifi: dict[str, dict] = {}
+        for h in fresh:
+            for x in h["items"]:
+                into = ble if x["src"] == "ble" else wifi
+                if x["k"] not in into or x["v"] > into[x["k"]]["v"]:
+                    into[x["k"]] = x
+        ble_l = [{"address": k, "name": "", "rssi": x["v"], "kind": x["kind"], "why": x["why"]} for k, x in ble.items()]
+        wifi_l = [{"bssid": k, "ssid": "", "signal": x["v"], "kind": x["kind"], "why": x["why"]} for k, x in wifi.items()]
+        # 휴대폰류 블루투스는 개수만 온다. 같은 휴대폰을 여러 PC 가 들으므로 더하지 않고 가장 큰 값을 쓴다
+        phones = max((h["phoneBle"] for h in fresh), default=0)
+        ble_l += [{"address": f"phone-{i}", "name": "", "rssi": -90, "kind": "phone", "why": ""} for i in range(phones)]
+        return ble_l, wifi_l
+
+    def run(self):
+        while True:
+            if self.mode == "off":
+                time.sleep(0.5)
+                continue
+            time.sleep(SIG.INTERVAL)                # 학생 PC 들이 한 바퀴 듣는 동안
+            if self.mode == "off":
+                continue
+            ble, wifi = self.collect(now_ms())
+            if self.fake_until > now_ms():
+                ble.append({"address": "FA:KE:00:00:00:01", "name": "Ray-Ban Meta (시연)", "rssi": -57,
+                            "kind": "glasses", "why": "블루투스 제조사 번호 0x0D53 Luxottica (Ray-Ban·Oakley Meta)"})
+                ble.append({"address": "FA:KE:00:00:00:03", "name": "AirPods (시연)", "rssi": -66,
+                            "kind": "earbuds", "why": "Apple 근접 페어링 신호 (AirPods·Beats 계열 이어폰)"})
+                wifi.append({"ssid": "홍길동의 iPhone (시연)", "bssid": "fa:ke:00:00:00:02", "signal": 72,
+                             "kind": "hotspot", "why": "와이파이 이름 '홍길동의 iPhone'"})
+            try:
+                self.process(ble, "", wifi, "")
+            except Exception as e:  # noqa: BLE001
+                self.emit("warn", "", f"신호 처리 오류: {e}")
+
+    def public(self) -> dict:
+        return super().public() | {"helpers": {"listening": self.listening}}
+
+
+class CloudMonitor:
+    """클라우드 모드의 신호 탐지. 교실 노트북(station.py)이 연결돼 있으면 그쪽이 듣고(RelayMonitor),
+    아니면 학생 PC 도우미들이 듣는다(HelperMonitor). 시험을 시작하면 학생 PC 쪽 감시는 저절로 켜진다."""
+
+    def __init__(self, emit, demo: bool):
+        self.relay = RelayMonitor(emit)
+        self.helpers = HelperMonitor(emit, demo)
+        self.helpers.start()
+
+    def station_on(self) -> bool:
+        return now_ms() - self.relay.last_seen <= RelayMonitor.STALE_MS
+
+    def helper_mode(self) -> bool:
+        return not self.station_on()
+
+    def public(self) -> dict:
+        if self.station_on():
+            return self.relay.public()
+        if self.relay.online:
+            self.relay.public()                 # 교실 노트북이 막 끊겼으면 그 사실을 기록에 남긴다
+        return self.helpers.public()
+
+    def command(self, action: str, seconds: float = 60, addr: str = ""):
+        if self.station_on():
+            return self.relay.command(action, seconds, addr)
+        if action == "seated" and self.helpers.mode == "off":
+            self.helpers.command("watch")       # 시험 시작: 학생 PC 로 들을 때는 감독관이 켜지 않아도 감시한다
+        self.helpers.command(action, seconds, addr)
+        return True
+
+    def sync(self, d: dict) -> dict:
+        return self.relay.sync(d)
+
+
 # ====================================================================== 상태
 class App:
     def __init__(self, data: Path, demo: bool, host: str, port: int, code: str, cloud: bool = False):
@@ -341,8 +474,8 @@ class App:
         self.new_session()
         # 신호 탐지기는 자기 잠금을 따로 쓴다. 교착을 피하려고 self.lock 을 쥔 채로 monitor 를 부르지 않는다.
         emit = lambda level, who, text: self.event("신호", level, who, text)  # noqa: E731
-        if cloud:                                           # 신호 탐지는 교실 노트북이 하고 결과만 받는다
-            self.monitor = RelayMonitor(emit)
+        if cloud:                       # 신호 탐지는 교실 노트북(있으면) 또는 학생 PC 도우미들이 하고 결과만 받는다
+            self.monitor = CloudMonitor(emit, demo)
         else:
             self.monitor = SIG.Monitor(emit, demo)
             self.monitor.start()
@@ -678,6 +811,19 @@ class App:
                 if "hufs test agent" not in (title or "").lower():     # 시험 창은 세지 않는다 (혹시 들어와도)
                     st["foregroundSwitches"] += 1
                     self.event("학생", "alert", st["label"], f"시험 중 다른 창을 앞에 둠: {name}" + (f" · {title}" if title else ""), st["sid"])
+        # 클라우드에서 교실 노트북이 없으면 학생 PC 도우미들이 의심 기기를 찾는다 (입장한 학생의 도우미, 감시가 켜져 있을 때만)
+        scan = None
+        helpers = self.monitor.helpers if self.cloud and self.monitor.helper_mode() else None
+        if helpers and st and not st["submitted"] and helpers.mode != "off":
+            scan = {"salt": helpers.salt}
+            if isinstance(d.get("scout"), dict):
+                hist = ag.setdefault("radioHist", {})
+                for x in helpers.take(aid, d["scout"], t):     # 같은 값으로 자리 찾기도 한다
+                    q = hist.setdefault(x["k"], [])
+                    q.append((t, float(x["v"]) if x["src"] == "ble" else x["v"] / 2 - 100))
+                    del q[:-RADIO_KEEP]
+                for a in [a for a, q in hist.items() if t - q[-1][0] > RADIO_FRESH_MS * 4]:
+                    del hist[a]
         cmds, ag["commands"] = ag["commands"], []
         resp = {"ok": True, "paired": bool(st), "student": st["label"] if st else None,
                 "studentNo": st["no"] if st else None, "examId": self.exam["id"],
@@ -685,7 +831,9 @@ class App:
                 "autoKill": in_exam, "commands": cmds, "rulesVersion": self.rules_version,
                 "evidenceRequested": bool(st and st["evidence"]["requested"] and not st["evidence"]["declined"]),
                 "interval": 2.0 if in_exam else 1.0}
-        if in_exam and (self.radio_targets["ble"] or self.radio_targets["wifi"]):
+        if scan:
+            resp["scan"] = scan                         # 이 값으로 주소를 가려 의심 기기만 보내 달라고 한다
+        elif in_exam and (self.radio_targets["ble"] or self.radio_targets["wifi"]):
             resp["radioTargets"] = self.radio_targets   # 이 주소들의 세기만 재 달라고 한다 (시험 중, 의심 기기가 있을 때만)
         if d.get("rulesVersion") != self.rules_version:
             resp["rules"] = self.enabled_rules()

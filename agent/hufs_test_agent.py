@@ -9,12 +9,16 @@
      나중에 감독관이 소명을 요청하면, 학생이 원할 때 직접 그 파일을 골라 제출할 수 있습니다.
   5) 자리 위치 찾기: 시험 중 감독관 노트북이 의심 기기(AI 글라스·무선 이어폰·핫스팟)를 잡으면,
      감독 서버가 알려 준 그 기기의 신호 세기만 이 PC에서 잽니다. 여러 자리의 세기를 비교해 어느 자리 근처인지 찾습니다.
+  6) 의심 기기 찾기: 감독 서버를 클라우드에 올려 교실에 감독관 노트북의 신호 탐지가 없을 때는, 서버가 요청하는
+     동안(시험에 입장해 있고 신호 감시가 켜져 있을 때) 이 PC가 직접 주변을 듣고 AI 글라스·무선 이어폰·
+     휴대폰 핫스팟으로 보이는 신호만 골라 보냅니다.
 
 보내는 것 / 보내지 않는 것
   - 감독 서버로 보내는 것: 금지 목록에 걸린 프로그램의 이름·실행 파일 이름·창 제목, 시험 화면 대신 앞에 둔 창,
-    이 PC의 이름, (의심 기기가 잡혔을 때) 그 기기의 신호 세기
+    이 PC의 이름, 의심 기기(AI 글라스·무선 이어폰·휴대폰 핫스팟으로 보이는 것)의 종류·까닭·신호 세기와
+    서버가 준 값으로 가린 주소, 휴대폰으로 보이는 블루투스의 개수
   - 보내지 않는 것: 화면 기록, 답안 타이핑 이력, 키 입력, 파일, 금지 목록에 없는 프로그램 목록,
-    주변 기기·와이파이의 이름과 목록
+    주변 기기·와이파이의 이름, 기기의 실제 주소, 의심 기기가 아닌 주변 기기·와이파이 목록
      (화면 기록은 이 PC에만 저장되고, 학생이 직접 제출하기 전에는 아무 데도 가지 않습니다)
 
 실행
@@ -36,6 +40,7 @@ from __future__ import annotations
 import argparse
 import asyncio
 import ctypes
+import hashlib
 import json
 import os
 import platform
@@ -51,7 +56,7 @@ import webbrowser
 import zipfile
 from pathlib import Path
 
-VERSION = "0.2.0"
+VERSION = "0.3.0"
 IS_WIN = platform.system() == "Windows"
 FROZEN = bool(getattr(sys, "frozen", False))         # exe 로 만든 것(HUFS-Test-Agent.exe)을 실행 중인가
 DEFAULT_SERVER = "http://localhost:8780"
@@ -542,11 +547,15 @@ def wifi_list() -> tuple[list[dict], str]:
         if re.search(r"location|위치", text, re.I):
             return [], "Windows 위치 서비스가 꺼져 있습니다 (설정 > 개인 정보 > 위치)"
         return [], "무선랜이 꺼져 있거나 없습니다"
-    nets, cur = [], None
+    nets, cur, ssid = [], None, ""
     for line in text.splitlines():                  # 'BSSID n : 주소' 다음 줄들 중 첫 'nn%' 가 그 주소의 신호
+        m = re.match(r"\s*SSID\s+\d+\s*:\s*(.*)$", line)
+        if m:                                       # 이 이름은 핫스팟 모양인지 가리는 데만 쓰고 보내지 않는다
+            ssid = m.group(1).strip()
+            continue
         m = re.match(r"\s*BSSID\s+\d+\s*:\s*([0-9a-fA-F:]{17})", line)
         if m:
-            cur = {"bssid": m.group(1).lower(), "signal": None}
+            cur = {"bssid": m.group(1).lower(), "signal": None, "ssid": ssid}
             nets.append(cur)
             continue
         m = re.search(r":\s*(\d{1,3})\s*%", line)
@@ -594,6 +603,181 @@ def wifi_rescan() -> str:
     finally:
         w.WlanCloseHandle(h, None)
     return "" if 0 in codes else "무선랜 어댑터가 없거나 검색을 받지 않습니다"
+
+
+# ====================================================================== 의심 기기 찾기 (교실에 감독관 노트북의 신호 탐지가 없을 때)
+# 판별 규칙은 감독 서버의 server/signals.py 와 같다 (둘을 함께 고칠 것).
+GLASSES_COMPANY = {0x01AB: "Meta Platforms", 0x058E: "Meta Platforms Technologies",
+                   0x0D53: "Luxottica (Ray-Ban·Oakley Meta)", 0x03C2: "Snap (Spectacles)"}
+GLASSES_NAME = re.compile(r"ray-?ban|rayban|\bmeta\b|oakley|spectacles|rokid|xreal|nreal|even\s*g\d|halliday|"
+                          r"brilliant|smart\s*glass|ai\s*glass|안경|글라스", re.I)
+EARBUD_NAME = re.compile(r"air\s?pods|\bbuds|buds\d|ear\s?buds?|ear\s?phones?|head\s?phones?|headset|freebuds|linkbuds|"
+                         r"wf-\d{3,4}|wh-\d{3,4}|\bbeats\b|powerbeats|에어팟|버즈|이어폰|이어버드", re.I)
+APPLE, APPLE_PROXIMITY_PAIRING = 0x004C, 0x07
+FAST_PAIR_UUID = "0000fe2c-0000-1000-8000-00805f9b34fb"
+QUICK_SHARE = bytes.fromhex("fc128e")
+PHONE_COMPANY = {0x004C, 0x0075, 0x00E0, 0x038F}          # Apple, Samsung, Google, Xiaomi
+HOTSPOT_NAME = re.compile(r"iphone|ipad|galaxy|androidap|android|hotspot|핫스팟|pixel|redmi|xiaomi|"
+                          r"\bnote\s?\d|\bs2\d|direct-", re.I)
+INFRA_NAME = re.compile(r"^(kt_|sk_|u\+|olleh|iptime|giga|seoul|public\s*wifi|free_?wifi|eduroam|hufs|"
+                        r"lg_|samsung_?tv|\[lg|direct-..-(lg|hp|epson|canon)|dlink|tp-?link|asus|netgear)", re.I)
+BLE_RANK = {"glasses": 3, "earbuds": 2, "phone": 1, "other": 0}
+SCOUT_ROUND = 10.0            # 한 바퀴 (감독 서버도 10초마다 판단한다)
+SCOUT_BLE_SECONDS = 5.0
+
+
+def classify_ble(name, mfr: dict, service: dict) -> tuple[str, str]:
+    """(종류, 까닭). 까닭에는 기기 이름을 넣지 않는다 (보내는 글이므로)."""
+    for cid in mfr:
+        if cid in GLASSES_COMPANY:
+            return "glasses", f"블루투스 제조사 번호 0x{cid:04X} {GLASSES_COMPANY[cid]}"
+    if name and GLASSES_NAME.search(name):
+        return "glasses", "기기 이름이 AI 글라스 이름 모양"
+    apple = bytes(mfr.get(APPLE) or b"")
+    if len(apple) >= 2 and apple[0] == APPLE_PROXIMITY_PAIRING:
+        return "earbuds", "Apple 근접 페어링 신호 (AirPods·Beats 계열 이어폰)"
+    fast_pair = {str(k).lower(): v for k, v in (service or {}).items()}.get(FAST_PAIR_UUID)
+    if fast_pair is not None and not bytes(fast_pair).startswith(QUICK_SHARE):
+        return "earbuds", "Fast Pair 신호 (이어폰·헤드폰·워치 등 블루투스 액세서리)"
+    if name and EARBUD_NAME.search(name):
+        return "earbuds", "기기 이름이 이어폰 이름 모양"
+    if any(cid in PHONE_COMPANY for cid in mfr):
+        return "phone", ""
+    return "other", ""
+
+
+def classify_wifi(ssid: str, bssid: str) -> tuple[str, str]:
+    if ssid and HOTSPOT_NAME.search(ssid):
+        return "hotspot", "와이파이 이름이 휴대폰 핫스팟 모양 (iPhone·Galaxy 등)"
+    if ssid and INFRA_NAME.search(ssid):
+        return "wifi", ""
+    try:
+        if int(bssid.split(":")[0], 16) & 0x02:
+            return "hotspot?", "임의 주소(휴대폰 핫스팟에 흔함)"
+    except ValueError:
+        pass
+    return "wifi", ""
+
+
+class RadioScout:
+    """주변에서 AI 글라스·무선 이어폰·휴대폰 핫스팟으로 보이는 신호만 골라 감독 서버로 보낸다.
+
+    - 감독 서버가 요청할 때만 듣는다 (시험에 입장해 있고 신호 감시가 켜져 있을 때). 요청이 없으면 듣지 않는다.
+    - 보내는 것: 종류, 까닭(제조사 번호 같은 판별 근거), 신호 세기, 그리고 서버가 준 값으로 가린 주소.
+      주소를 가리는 것은 같은 기기를 여러 자리에서 들었는지 맞춰 보기 위해서이고, 실제 주소로 되돌릴 수 없다.
+    - 보내지 않는 것: 기기 이름·와이파이 이름, 실제 주소, 의심 기기가 아닌 주변 기기·와이파이 목록.
+      휴대폰으로 보이는 블루투스는 개수만 보낸다.
+    """
+
+    def __init__(self, ear: "RadioEar"):
+        self.ear = ear                              # 들을 수 있나(can) 표시를 같이 쓴다
+        self.lock = threading.Lock()
+        self.salt = None
+        self.result = None
+        self.seq = self.sent = self.rounds = 0
+        self._thread = None
+
+    def set_scan(self, scan) -> None:
+        salt = scan.get("salt") if isinstance(scan, dict) else None
+        salt = salt if isinstance(salt, str) and 8 <= len(salt) <= 64 else None
+        with self.lock:
+            was, self.salt = self.salt, salt
+        if salt and not was:
+            say("감독 서버의 요청으로 주변의 의심 기기(AI 글라스·무선 이어폰·휴대폰 핫스팟) 신호를 찾습니다 "
+                "- 기기 이름·실제 주소·다른 기기 목록은 보내지 않습니다")
+        elif was and not salt:
+            say("의심 기기 찾기를 멈춥니다")
+        if salt and not (self._thread and self._thread.is_alive()):
+            self._thread = threading.Thread(target=self._loop, daemon=True)
+            self._thread.start()
+
+    def take(self) -> dict | None:
+        """새로 들은 결과가 있으면 한 번만 돌려준다 (서버에 보낼 것)."""
+        with self.lock:
+            if self.result and self.result["seq"] != self.sent:
+                self.sent = self.result["seq"]
+                return {k: self.result[k] for k in ("ble", "wifi", "phoneBle")}
+        return None
+
+    @staticmethod
+    def key(salt: str, src: str, addr: str) -> str:
+        return src[0] + "-" + hashlib.sha256(f"{salt}|{addr.lower()}".encode()).hexdigest()[:16]
+
+    def _loop(self) -> None:
+        while True:
+            with self.lock:
+                salt = self.salt
+            if not salt:
+                time.sleep(1.0)
+                continue
+            t0 = time.time()
+            asked = self.rounds % RADIO_WIFI_EVERY == 0 and wifi_rescan() == ""
+            ble, phones = self.listen_ble(salt)
+            if asked:                                   # 새로 검색한 와이파이 목록이 다 채워질 때까지 (약 3초)
+                time.sleep(max(0.0, 4.0 - (time.time() - t0)))
+            wifi = self.look_wifi(salt)
+            self.rounds += 1
+            with self.lock:
+                self.seq += 1
+                self.result = {"seq": self.seq, "ble": ble, "wifi": wifi, "phoneBle": phones}
+            time.sleep(max(0.5, SCOUT_ROUND - (time.time() - t0)))
+
+    def listen_ble(self, salt: str) -> tuple[list[dict], int]:
+        try:
+            from bleak import BleakScanner
+        except ImportError:
+            self.ear._mark("ble", False, "블루투스 탐지 부품(bleak)이 없습니다 (exe 를 쓰거나 pip install bleak)")
+            return [], 0
+        found: dict[str, dict] = {}
+
+        def cb(device, adv):
+            a = (device.address or "").lower()
+            kind, why = classify_ble(adv.local_name or device.name, adv.manufacturer_data or {}, adv.service_data or {})
+            prev = found.get(a)
+            if prev is None:
+                found[a] = {"kind": kind, "why": why, "v": adv.rssi}
+                return
+            if BLE_RANK[kind] > BLE_RANK[prev["kind"]]:     # 한 기기가 여러 광고를 번갈아 보낸다 → 가장 의심스러운 것
+                prev["kind"], prev["why"] = kind, why
+            if adv.rssi is not None and (prev["v"] is None or adv.rssi > prev["v"]):
+                prev["v"] = adv.rssi
+
+        async def listen():
+            sc = BleakScanner(detection_callback=cb)
+            await sc.start()
+            await asyncio.sleep(SCOUT_BLE_SECONDS)
+            await sc.stop()
+        try:
+            asyncio.run(listen())
+        except Exception as e:                          # noqa: BLE001  블루투스가 꺼져 있거나 어댑터가 없음
+            self.ear._mark("ble", False, f"블루투스가 꺼져 있거나 없습니다 ({str(e)[:80]})")
+            return [], 0
+        self.ear._mark("ble", True)
+        out, phones = [], 0
+        for a, f in found.items():
+            if f["v"] is None:
+                continue
+            if f["kind"] == "phone":
+                phones += 1
+            # 서버와 같은 기준: AI 글라스는 모두, 이어폰은 중간 세기(약 6m 안) 이상만
+            elif f["kind"] == "glasses" or (f["kind"] == "earbuds" and f["v"] >= -78):
+                out.append({"k": self.key(salt, "ble", a), "kind": f["kind"], "why": f["why"], "v": int(f["v"])})
+        return out[:30], phones
+
+    def look_wifi(self, salt: str) -> list[dict]:
+        nets, err = wifi_list()
+        if err:
+            self.ear._mark("wifi", False, err)
+            return []
+        self.ear._mark("wifi", True)
+        out = []
+        for n in nets:
+            if n["signal"] is None:
+                continue
+            kind, why = classify_wifi(n.get("ssid", ""), n["bssid"])
+            if kind in ("hotspot", "hotspot?"):
+                out.append({"k": self.key(salt, "wifi", n["bssid"]), "kind": kind, "why": why, "v": int(n["signal"])})
+        return out[:30]
 
 
 def radio_check() -> None:
@@ -720,6 +904,7 @@ def main():
     if not (args.no_record or args.scan_only):
         recorder = Recorder(Path(args.record_dir), args.record_interval, args.record_scale)
     ear = RadioEar() if IS_WIN and not args.scan_only else None   # 서버가 의심 기기 주소를 줄 때만 듣는다
+    scout = RadioScout(ear) if ear else None        # 서버가 '학생 PC로 듣기'를 요청할 때만 의심 기기를 찾는다
 
     print("=" * 60)
     print(" HUFS Test Agent - 시험 도우미 프로그램")
@@ -784,6 +969,10 @@ def main():
                 got = ear.take()
                 if got:
                     radio["radio"] = got
+            if scout:
+                got = scout.take()
+                if got:
+                    radio["scout"] = got
             try:
                 resp = post(server + "/api/agent/report", base | {
                     "rulesVersion": st["rulesVersion"], "matches": [public_match(m) for m in matches],
@@ -818,6 +1007,8 @@ def main():
                 say("시험 사이트를 열었습니다. 브라우저에서 입장하세요")
             if ear:
                 ear.set_targets(resp.get("radioTargets"))      # 없으면 빈 목록 → 듣지 않음
+            if scout:
+                scout.set_scan(resp.get("scan"))               # 없으면 의심 기기 찾기를 멈춘다
             if resp.get("student") != st["student"]:
                 st["student"] = resp.get("student")
                 say(f"시험 화면과 연결됨: {st['student']}" if st["student"] else "시험 화면과 연결이 풀렸습니다")
