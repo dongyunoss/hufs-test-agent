@@ -24,16 +24,19 @@
 
 ## 바로 열어 보기
 
-| 화면 | 주소 | |
-|---|---|---|
-| 서비스 소개 | **https://dongyunoss.github.io/hufs-test-agent/** | 기능마다 직접 눌러 보는 체험이 있습니다 |
-| 학생 화면 | **https://hufs-test-agent.onrender.com/** | 학번·이름(아무 값)으로 입장해 볼 수 있습니다 |
-| 감독관 화면 | **https://hufs-test-agent.onrender.com/proctor.html** | 감독관 코드가 필요합니다 |
-| 도우미 프로그램 | [Releases](https://github.com/dongyunoss/hufs-test-agent/releases/latest) 또는 학생 화면의 [프로그램 내려받기] | Windows 전용. **금지 프로그램을 실제로 끄니** 연습 모드(`--dry-run`)로 해 보세요 |
+- **서비스 소개** — https://dongyunoss.github.io/hufs-test-agent/
+  <br>기능마다 직접 눌러 보는 체험이 있습니다.
+- **학생 화면** — https://hufs-test-agent.onrender.com/
+  <br>학번·이름(아무 값)으로 입장해 볼 수 있습니다.
+- **감독관 화면** — https://hufs-test-agent.onrender.com/proctor.html
+  <br>감독관 코드가 필요합니다.
+- **도우미 프로그램** — [Releases](https://github.com/dongyunoss/hufs-test-agent/releases/latest) 또는 학생 화면의 [프로그램 내려받기]
+  <br>Windows 전용입니다. **금지 프로그램을 실제로 끄니** 연습 모드(`--dry-run`)로 해 보세요.
 
-- 학생·감독관 화면은 [Render 무료 서버](#render에-올리기)에서, 소개 페이지는 GitHub Pages 에서 돌아갑니다.
-- 시연용 서버입니다. 주소를 아는 사람은 누구나 학생으로 입장할 수 있으니 **실제 학생 정보를 넣지 마세요.** 서버가 다시 시작되면 시험 상태와 기록은 처음으로 돌아갑니다.
-- 휴대폰·Mac 에서 학생 화면을 끝까지 보려면 감독관이 [시험 설정]에서 '도우미 프로그램 필수'와 '전체 화면 고정'을 꺼야 합니다.
+> [!NOTE]
+> - 학생·감독관 화면은 [Render 무료 서버](#render에-올리기)에서, 소개 페이지는 GitHub Pages 에서 돌아갑니다.
+> - 시연용 서버입니다. 주소를 아는 사람은 누구나 학생으로 입장할 수 있으니 **실제 학생 정보를 넣지 마세요.** 서버가 다시 시작되면 시험 상태와 기록은 처음으로 돌아갑니다.
+> - 휴대폰·Mac 에서 학생 화면을 끝까지 보려면 감독관이 [시험 설정]에서 '도우미 프로그램 필수'와 '전체 화면 고정'을 꺼야 합니다.
 
 ![시험 중인 감독관 화면](docs/images/proctor.png)
 <sub>시험 중인 감독관 화면. 학생 12명과 기기 신호는 시연을 위해 넣은 가짜입니다.</sub>
