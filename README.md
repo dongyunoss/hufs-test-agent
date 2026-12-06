@@ -10,16 +10,6 @@
   화면 이탈 잠금 · 금지 프로그램 차단 · 무선 기기 탐지
 </p>
 
-<p align="center">
-  <a href="#바로-열어-보기">바로 열어 보기</a> ·
-  <a href="#빠르게-해-보기">빠르게 해 보기</a> ·
-  <a href="#기능">기능</a> ·
-  <a href="#받는-것과-받지-않는-것">받는 것과 받지 않는 것</a> ·
-  <a href="#한계">한계</a> ·
-  <a href="https://github.com/dongyunoss/hufs-test-agent/releases/latest">도우미 프로그램 받기</a> ·
-  <a href="https://dongyunoss.github.io/hufs-test-agent/">서비스 소개 페이지</a>
-</p>
-
 > 2026 AI 캠퍼스 바이브코딩 경진대회 출품작입니다. 프로토타입이며 한국외국어대학교 e-Class 공식 서비스가 아닙니다.
 
 ## 바로 열어 보기
