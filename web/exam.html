@@ -121,6 +121,7 @@ body { background: #fff; color: #000; min-height: 100vh; font-size: var(--fs-sm)
 /* 가림막 */
 #cover { position: fixed; inset: 53px 0 0 0; z-index: 30; background: rgba(237, 237, 237, .72); display: grid; place-items: center; padding: 20px; color: var(--text); overflow-y: auto; }
 #cover .box { width: min(480px, 100%); padding: 28px 28px 26px; text-align: center; background: #fff; border: 1px solid #a0a0a0; border-top: 4px solid var(--danger); border-radius: 0 0 var(--r) var(--r); box-shadow: var(--shadow-pop); font-size: var(--fs-md); line-height: 1.7; }
+#cover .box.ok { border-top-color: var(--site-fill); }
 #cover h2 { font-size: 20px; color: var(--text-strong); letter-spacing: -.5px; margin-bottom: 6px; }
 #cover .btn { min-width: 220px; }
 .meter { display: flex; gap: 5px; justify-content: center; margin: 16px 0 6px; }
@@ -277,6 +278,8 @@ let leaving = null;          // 지금 시험 화면 밖인가 { since, why }
 let gate = false;            // 전체 화면에 들어가기 전 (이탈로 세지 않음)
 let graceUntil = 0;          // 전체 화면 전환 직후 잠깐은 이탈 감지를 쉰다
 let submitted = false, starting = false, fsFailed = false, lastPrograms = 0, lastProgJson = "", sentCheck = false;
+let wasLocked = false, unlockedAt = 0;   // 감독관이 잠금을 풀면 학생에게도 알린다
+const UNLOCK_NOTE_MS = 2500;             // '잠금이 풀렸습니다' 확인 화면을 보여 주는 시간
 const fsSupported = !!document.documentElement.requestFullscreen;
 const fsNeeded = () => !!exam && exam.fullscreenRequired;
 
@@ -347,6 +350,13 @@ function apply() {
     if (exam.status === "ended" && !submitted) return doSubmit(true);
     if (me.programs > lastPrograms) toast("금지 프로그램이 감지되어 감독관에게 기록되었습니다.", "danger", 7000);
     lastPrograms = me.programs;
+    if (wasLocked && !me.locked) {                 // 감독관이 잠금을 풀었다
+      unlockedAt = Date.now();
+      toast(leaving ? "감독관이 잠금을 풀었습니다. 시험 화면으로 돌아오면 이어서 볼 수 있습니다."
+                    : "감독관이 잠금을 풀었습니다. 이어서 시험을 보세요.", "ok", 8000);
+      setTimeout(renderCover, UNLOCK_NOTE_MS + 100);
+    }
+    wasLocked = !!me.locked;
     renderBar(); renderCover();
   }
 }
@@ -648,6 +658,9 @@ function coverState() {
   if (me.locked) return { mark: "!", title: "시험 화면이 잠겼습니다",
     text: `${esc(me.locked)}.<br>감독관이 확인하고 풀어 주면 계속할 수 있습니다. 자리에서 손을 들어 주세요.`, btn: leaving ? back : null };
   if (gate) return { mark: "→", title: "전체 화면으로 시작합니다", text: "시험은 전체 화면에서만 볼 수 있습니다.", btn: "전체 화면으로 시작" };
+  // 잠금이 방금 풀림: 잠깐 확인 화면을 보여 준다 (아직 시험 화면 밖이면 바로 '돌아가기' 안내로)
+  if (!leaving && Date.now() - unlockedAt < UNLOCK_NOTE_MS) return { mark: "✓", ok: true, title: "잠금이 풀렸습니다",
+    text: "감독관이 확인하고 시험 화면 잠금을 풀었습니다. 이어서 시험을 보세요.", btn: "이어서 시험 보기", dismiss: true };
   if (leaving) return { mark: "!", title: "시험 화면을 벗어났습니다",
     text: "문제를 가렸습니다. 감독관 화면에 바로 기록되고, 감독관이 풀어 줄 때까지 시험 화면이 잠깁니다.", btn: back };
   if (exam.agentRequired && !(me.agent && me.agent.online)) return { mark: "!", title: "도우미 프로그램 연결이 끊겼습니다",
@@ -665,10 +678,12 @@ function renderCover() {
   const key = JSON.stringify([c, me.away]);
   if (key === coverKey) return;
   coverKey = key;
-  $("#coverCard").innerHTML = `<div class="big-mark warn">${c.mark}</div><h2>${c.title}</h2><p>${c.text}</p>
+  $("#coverCard").classList.toggle("ok", !!c.ok);
+  $("#coverCard").innerHTML = `<div class="big-mark ${c.ok ? "ok" : "warn"}">${c.mark}</div><h2>${c.title}</h2><p>${c.text}</p>
     ${c.btn ? `<button class="btn primary lg" id="returnBtn" style="margin-top:14px">${c.btn}</button>` : ""}`;
   const b = $("#returnBtn");
-  if (b) b.onclick = onReturn;
+  if (b) b.onclick = c.dismiss ? () => { unlockedAt = 0; renderCover(); } : onReturn;
+  if (b && c.dismiss) b.focus();
 }
 
 /* ---- 남은 시간: e-Class 처럼 위쪽 줄이 초록에서 빨강으로 차오르고, 끝나갈 때 안내가 깜빡인다 */

@@ -78,6 +78,7 @@ table { width: 100%; border-collapse: collapse; }
 .seat2.away { --hd: var(--warn-ink); --hd-ink: #fff; --sc-ink: #fff; --edge: var(--warn-ink); }
 .seat2.prog { --hd: var(--danger-fill); --hd-ink: #fff; --sc-ink: #fff; --edge: var(--danger-fill); }
 .seat2.lock { --hd: #8e2a2c; --hd-ink: #fff; --sc-ink: #fff; --edge: #8e2a2c; }
+.seat2 .unlock { grid-column: 1 / -1; justify-self: stretch; margin: 0 9px 9px; }
 .seat2.off  { --hd: #767676; --hd-ink: #fff; --sc-ink: #fff; --edge: #9a9a9a; background: #f6f6f6; }
 .seat2.off .nm, .seat2.wait .nm { color: var(--text-2); }
 .seat2.done { --hd: var(--site-soft); --hd-ink: var(--site-ink); --sc-ink: var(--site-ink); --edge: var(--site-line); }
@@ -503,6 +504,7 @@ function renderSeats() {
       <div class="nm">${esc(s.name)}</div>
       <div class="mt">${esc(extra)}${flag ? `${extra ? " · " : ""}<b>${flag}</b>` : ""}</div>
       ${dv ? `<div class="dv">${esc(dv)}</div>` : ""}
+      ${cls === "lock" ? `<button class="btn primary sm unlock" type="button" data-unlock="${esc(s.sid)}" aria-label="${esc((s.seat || "") + " " + s.name)} 잠금 해제">잠금 해제</button>` : ""}
     </div>`;
   }).join("");
   if (focusSid) { const c = $(`.seat2[data-sid="${CSS.escape(focusSid)}"]`); if (c) c.focus(); }
@@ -622,13 +624,24 @@ $("#actions").onclick = e => {
 };
 $("#rows").onclick = e => {
   const u = e.target.dataset.unlock, l = e.target.dataset.lock;
-  if (u) return act("/api/admin/student", { sid: u, action: "unlock" });
+  if (u) return unlockSeat(u);
   if (l) return act("/api/admin/student", { sid: l, action: "lock" });
   const tr = e.target.closest("tr");
   if (tr) openStudent(tr.dataset.sid);
 };
-$("#seatGrid").onclick = e => { const c = e.target.closest(".seat2"); if (c) openStudent(c.dataset.sid); };
-$("#seatGrid").onkeydown = e => { const c = e.target.closest(".seat2"); if (c && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); openStudent(c.dataset.sid); } };
+// 잠긴 자리 칸의 [잠금 해제]는 칸을 열지 않고 바로 푼다
+const unlockSeat = sid => api("/api/admin/student", { sid, action: "unlock" })
+  .then(() => { toast("잠금을 풀었습니다. 학생 화면에도 알립니다.", "ok"); return refresh(); })
+  .catch(e => toast(e.error, "danger"));
+$("#seatGrid").onclick = e => {
+  const u = e.target.closest("[data-unlock]");
+  if (u) return unlockSeat(u.dataset.unlock);
+  const c = e.target.closest(".seat2"); if (c) openStudent(c.dataset.sid);
+};
+$("#seatGrid").onkeydown = e => {
+  if (e.target.closest("[data-unlock]")) return;            // 버튼은 Enter·Space 로 스스로 눌린다
+  const c = e.target.closest(".seat2"); if (c && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); openStudent(c.dataset.sid); }
+};
 $("#viewToggle").onclick = e => {
   const v = e.target.dataset.v; if (!v) return;
   view2 = v;
@@ -859,7 +872,11 @@ async function openStudent(sid) {
   const ex = D.exam;
   $("#stuBody").innerHTML = `
     <div class="row modal-head"><h2 style="margin:0">${esc(s.name)} <span class="muted num" style="font-weight:400;font-size:14px">${esc(s.no)}${s.seat ? " · 자리 " + esc(s.seat) : ""}</span></h2>
-      <span class="spacer"></span><button class="btn" id="stuClose">닫기</button></div>
+      <span class="spacer"></span>
+      ${s.submitted ? "" : s.locked ? `<button class="btn primary" id="stuUnlock">잠금 해제</button>`
+        : s.stage === "exam" ? `<button class="btn ghost" id="stuLock">잠금</button>` : ""}
+      <button class="btn" id="stuClose">닫기</button></div>
+    ${s.locked && !s.submitted ? `<p class="small" style="margin:4px 0 0;color:var(--danger-ink)">시험 화면이 잠겨 있습니다: ${esc(s.locked)}</p>` : ""}
     <div class="kv">
       <div><span>화면 이탈</span><b class="num">${s.away}회 · ${secs(s.awaySec)}</b></div>
       <div><span>금지 프로그램</span><b class="num">${s.programs}건</b></div>
@@ -879,6 +896,10 @@ async function openStudent(sid) {
   renderEvBlock(s);
   $("#stuModal").hidden = false;
   $("#stuClose").onclick = () => { $("#stuModal").hidden = true; };
+  // 잠금 해제·잠금 뒤에는 이 창을 새 상태로 다시 그린다
+  const ub = $("#stuUnlock"), lb = $("#stuLock");
+  if (ub) ub.onclick = () => unlockSeat(sid).then(() => openStudent(sid));
+  if (lb) lb.onclick = () => act("/api/admin/student", { sid, action: "lock" }).then(() => openStudent(sid));
 }
 
 function renderEvBlock(s) {
