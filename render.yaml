@@ -11,8 +11,8 @@ services:
     # (도우미 프로그램을 고쳐 exe 를 새로 만들면 새 Release 를 올리고 아래 주소와 해시를 바꾸세요)
     buildCommand: >-
       curl -fsSL -o agent/HUFS-Test-Agent.exe
-      https://github.com/dongyunoss/hufs-test-agent/releases/download/v0.3.0/HUFS-Test-Agent.exe &&
-      echo "ee6470aa621d84db896890c9f4259b1bd5f03b341ae85b31e4e736a5d2febaee  agent/HUFS-Test-Agent.exe" | sha256sum -c -
+      https://github.com/dongyunoss/hufs-test-agent/releases/download/v0.4.0/HUFS-Test-Agent.exe &&
+      echo "dc6e44aa16e63ed6c732b9ccbea00388e2173e9eced8e9716de17e44e89bea69  agent/HUFS-Test-Agent.exe" | sha256sum -c -
     # 클라우드 모드: 감독관 화면은 어디서 열든 감독관 코드(HUFS_PROCTOR_KEY)가 필요하다.
     # --demo: 시연 노트북의 신호 중계가 '시연용 가짜 신호'를 보낼 때 자리 찾기 시연 값을 만들어 준다.
     # --keep-awake: 무료 서버는 15분 동안 들어오는 요청이 없으면 잠들고 시험 상태가 사라지므로,

@@ -6,7 +6,8 @@
   2) 시험 중: 금지 프로그램이 새로 켜지면 자동으로 끄고 감독관 화면에 기록합니다.
   3) 브라우저 창 제목에 AI 사이트 이름이 보이면 알립니다 (끄지는 않습니다).
   4) 소명용 화면 기록: 시험 중 화면을 몇 초 간격으로 찍어 '이 PC에만' 저장합니다 (서버로 보내지 않음).
-     나중에 감독관이 소명을 요청하면, 학생이 원할 때 직접 그 파일을 골라 제출할 수 있습니다.
+     나중에 감독관이 소명을 요청하고 학생이 시험 사이트에서 [소명 자료 제출]을 누르면, 그때 이 프로그램이
+     이 시험의 화면 기록을 zip 하나로 묶어 보냅니다. 학생이 누르지 않으면 보내지 않습니다.
   5) 자리 위치 찾기: 시험 중 감독관 노트북이 의심 기기(AI 글라스·무선 이어폰·핫스팟)를 잡으면,
      감독 서버가 알려 준 그 기기의 신호 세기만 이 PC에서 잽니다. 여러 자리의 세기를 비교해 어느 자리 근처인지 찾습니다.
   6) 의심 기기 찾기: 감독 서버를 클라우드에 올려 교실에 감독관 노트북의 신호 탐지가 없을 때는, 서버가 요청하는
@@ -19,7 +20,7 @@
     서버가 준 값으로 가린 주소, 휴대폰으로 보이는 블루투스의 개수
   - 보내지 않는 것: 화면 기록, 답안 타이핑 이력, 키 입력, 파일, 금지 목록에 없는 프로그램 목록,
     주변 기기·와이파이의 이름, 기기의 실제 주소, 의심 기기가 아닌 주변 기기·와이파이 목록
-     (화면 기록은 이 PC에만 저장되고, 학생이 직접 제출하기 전에는 아무 데도 가지 않습니다)
+     (화면 기록은 이 PC에만 저장되고, 학생이 [소명 자료 제출]을 누르기 전에는 아무 데도 가지 않습니다)
 
 실행
   python hufs_test_agent.py --server http://<감독 서버 주소>:8780
@@ -39,6 +40,7 @@ from __future__ import annotations
 
 import argparse
 import asyncio
+import base64
 import ctypes
 import hashlib
 import json
@@ -56,7 +58,7 @@ import webbrowser
 import zipfile
 from pathlib import Path
 
-VERSION = "0.3.0"
+VERSION = "0.4.0"
 IS_WIN = platform.system() == "Windows"
 FROZEN = bool(getattr(sys, "frozen", False))         # exe 로 만든 것(HUFS-Test-Agent.exe)을 실행 중인가
 DEFAULT_SERVER = "http://localhost:8780"
@@ -397,6 +399,31 @@ class Recorder:
         if self.folder and self.frames and not self.zip_path:
             self.zip_path = self._zip()
         return self.zip_path
+
+    def bundle(self, exam_id: str, student_no: str) -> tuple[Path | None, int]:
+        """이 시험·이 학생의 화면 기록을 zip 하나로 묶는다 (도우미를 다시 켜서 기록이 여러 묶음이면 모두).
+        기록 중이면 지금까지의 장면까지. 돌려주는 것: (zip 경로, 장면 수). 기록이 없으면 (None, 0)."""
+        prefix = f"{_safe(student_no)}_{_safe(exam_id)}_"
+        dirs = sorted(d for d in self.base.glob(prefix + "*") if d.is_dir() and any((d / "frames").glob("*.jpg")))
+        if not dirs:
+            return None, 0
+        out = self.base / f"{prefix}소명제출.zip"
+        n = 0
+        try:
+            with zipfile.ZipFile(out, "w", zipfile.ZIP_STORED) as z:      # jpg 는 이미 압축돼 있다
+                for d in dirs:
+                    for f in sorted((d / "frames").glob("*.jpg")):
+                        z.write(f, f"{d.name}/{f.name}")
+                        n += 1
+                z.writestr("정보.txt",
+                           f"HUFS Test Agent 화면 기록 (소명용)\n시험: {exam_id}\n학번: {student_no}\n"
+                           f"기록 묶음: {len(dirs)}개 · 장면 수: {n}장 (약 {self.interval:g}초 간격)\n"
+                           f"만든 시각: {time.strftime('%Y-%m-%d %H:%M:%S')}\n"
+                           "\n※ 학생이 시험 사이트에서 [소명 자료 제출]을 눌러 보낸 자료입니다.\n")
+        except OSError as e:
+            say(f"화면 기록을 묶지 못했습니다: {e}")
+            return None, 0
+        return out, n
 
     def _zip(self) -> Path | None:
         zp = self.folder.parent / (self.folder.name + ".zip")
@@ -800,6 +827,44 @@ def post(url: str, payload: dict, timeout: float = 5.0) -> dict:
         return json.loads(r.read().decode("utf-8"))
 
 
+def send_evidence(server: str, agent_id: str, recorder, want, exam_id, student_no, record_off: str) -> None:
+    """학생이 [소명 자료 제출]을 눌렀다: 이 시험의 화면 기록을 zip 하나로 묶어 보낸다 (못 보내면 그 까닭을 보낸다)."""
+    body = {"agentId": agent_id, "want": want}
+    path, frames = (None, 0)
+    if record_off:
+        body["error"] = record_off
+    elif not (exam_id and student_no):
+        body["error"] = "어느 시험의 기록인지 알 수 없습니다"
+    else:
+        path, frames = recorder.bundle(exam_id, student_no)
+        if not path:
+            body["error"] = "이 PC에 이 시험의 화면 기록이 없습니다"
+        elif path.stat().st_size > 100_000_000:
+            body["error"] = f"화면 기록 파일이 너무 큽니다 ({path.stat().st_size // 1_000_000}MB, 최대 100MB)"
+    if "error" not in body:
+        size = path.stat().st_size
+        say(f"학생이 [소명 자료 제출]을 눌러 화면 기록을 보냅니다: {path.name} ({max(1, size // 1024):,} KB, 장면 {frames}장)")
+        body |= {"filename": path.name, "frames": frames, "dataB64": base64.b64encode(path.read_bytes()).decode("ascii")}
+    else:
+        say(f"학생이 [소명 자료 제출]을 눌렀지만 화면 기록을 보낼 수 없습니다 - {body['error']}")
+    for i in range(3):
+        try:
+            post(server + "/api/agent/evidence", body, timeout=300)
+            if "error" not in body:
+                say("화면 기록을 보냈습니다.")
+            return
+        except urllib.error.HTTPError as e:
+            try:
+                msg = json.loads(e.read().decode("utf-8")).get("error", "")
+            except Exception:  # noqa: BLE001
+                msg = ""
+            say(f"화면 기록을 보내지 못했습니다 ({e.code} {msg})")
+            return
+        except (urllib.error.URLError, OSError, ValueError) as e:
+            say(f"화면 기록 보내기 실패 - 다시 시도합니다 ({getattr(e, 'reason', e)})")
+            time.sleep(3)
+
+
 def public_match(m: dict) -> dict:
     return {k: m[k] for k in ("key", "name", "category", "kind", "exe", "count", "how", "title")}
 
@@ -925,7 +990,10 @@ def main():
     base = {"agentId": agent_id, "code": code, "host": host, "os": f"{platform.system()} {platform.release()}",
             "supported": bool(scanner), "dryRun": dry, "version": VERSION}
     st = {"rulesVersion": None, "autoKill": False, "student": None, "exam": None, "connected": None, "names": None,
-          "evidenceTold": False, "fgLast": "", "fgAt": 0.0}
+          "evidenceTold": False, "fgLast": "", "fgAt": 0.0, "evSent": None}
+    # 화면 기록을 하지 않는 실행이면 [소명 자료 제출]을 눌러도 보낼 것이 없다
+    record_off = ("화면 기록을 끈 채로 실행했습니다 (--no-record)" if not recorder
+                  else "화면 기록 부품(Pillow)이 없어 이 PC에서는 화면 기록을 하지 않았습니다" if not recorder.available else "")
     killed: list[dict] = []
     opened = args.no_browser or args.scan_only
     try:
@@ -1042,9 +1110,17 @@ def main():
                     say(f"  화면 기록 파일(이 PC): {recorder.zip_path}")
                 elif recorder and recorder.folder:
                     say(f"  화면 기록 폴더(이 PC): {recorder.folder}  (시험이 끝나면 zip으로 묶입니다)")
-                say("  제출하려면 시험 사이트의 '소명 자료 제출'에서 직접 올리세요. 원치 않으면 올리지 않아도 됩니다.")
+                say("  시험 사이트에서 [소명 자료 제출]을 누르면 이 프로그램이 이 시험의 화면 기록을 함께 보냅니다. "
+                    "누르지 않으면 아무것도 보내지 않습니다.")
             elif not resp.get("evidenceRequested"):
                 st["evidenceTold"] = False
+            # 학생이 [소명 자료 제출]을 눌렀다 → 화면 기록을 묶어 보낸다 (한 번 누를 때마다 한 번)
+            want = resp.get("evidenceUpload")
+            if want and want != st["evSent"]:
+                st["evSent"] = want
+                threading.Thread(target=send_evidence, daemon=True,
+                                 args=(server, agent_id, recorder, want, resp.get("examId"), resp.get("studentNo"),
+                                       record_off)).start()
 
             acted = False
             for c in resp.get("commands") or []:               # 학생이 시험 화면에서 [종료]를 누름

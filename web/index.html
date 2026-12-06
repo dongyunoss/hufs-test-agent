@@ -69,6 +69,12 @@ body { background: #ededed repeating-linear-gradient(135deg, rgba(0, 0, 0, .012)
 .ev-rows { display: grid; gap: 8px; margin-top: 10px; }
 .ev-row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 10px; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--surface-2); }
 .ev-row .ev-k { font-weight: bold; color: var(--text-strong); min-width: 110px; }
+.ev-row .ev-s { color: var(--text-2); }
+.ev-row .ev-s.done { color: var(--ok-ink); font-weight: bold; }
+.ev-row .ev-s.bad { color: var(--danger-ink); }
+.ev-act { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
+.ev-manual summary { cursor: pointer; color: var(--text-2); font-size: var(--fs-xs); }
+.ev-manual[open] summary { margin-bottom: 6px; }
 input[type="file"] { max-width: 100%; font-size: var(--fs-xs); color: var(--text-2); }
 input[type="file"]::file-selector-button { margin-right: 8px; min-height: 28px; padding: 3px 10px; border: 1px solid #c4c4c4; border-radius: var(--r-sm); background: #fff; color: #3d3d3d; font: bold 12px var(--font); cursor: pointer; }
 input[type="file"]::file-selector-button:hover { color: var(--site-ink); border-color: var(--site); }
@@ -209,29 +215,29 @@ input[type="file"]::file-selector-button:hover { color: var(--site-ink); border-
         </div>
         <div class="note" id="agentNote" style="margin-top:12px" hidden>도우미 프로그램이 이 브라우저를 열었습니다. 입장하면 자동으로 연결됩니다.</div>
 
-        <!-- 소명 자료 제출: 감독관이 요청했을 때만 보이고, 학생이 직접 고른 것만 올라간다 -->
+        <!-- 소명 자료 제출: 감독관이 요청했을 때만 보인다. 학생이 [소명 자료 제출]을 눌러야만 올라간다 -->
         <div id="evidenceBox" style="margin-top:14px" hidden>
           <div class="note warn">
             <b>감독관이 소명 자료를 요청했습니다.</b> <span id="evReason"></span><br>
-            아래 자료는 지금까지 <b>내 컴퓨터에만</b> 저장돼 있던 것입니다. <b>내가 올리기로 한 것만</b> 제출되며, 올리지 않을 수도 있습니다.
+            지금까지 <b>내 컴퓨터에만</b> 저장돼 있던 답안 타이핑 이력과 화면 기록입니다. <b>[소명 자료 제출]</b>을 누르면 둘이 <b>한 번에</b> 제출되고
+            (화면 기록은 이 PC의 도우미 프로그램이 보냅니다), 누르지 않으면 아무것도 올라가지 않습니다. 제출하지 않을 수도 있습니다.
           </div>
           <div class="ev-rows">
-            <div class="ev-row">
-              <span class="ev-k">답안 타이핑 이력</span>
-              <button class="btn sm" id="evTyping">답안 타이핑 이력 제출</button>
-              <span class="muted" id="evTypingState" role="status"></span>
-            </div>
-            <div class="ev-row">
-              <span class="ev-k">화면 기록 (zip)</span>
-              <input type="file" id="evScreenFile" accept=".zip" aria-label="화면 기록 파일 고르기">
-              <button class="btn sm" id="evScreen">화면 기록 파일 제출</button>
-              <span class="muted" id="evScreenState" role="status"></span>
-            </div>
-            <div class="muted small">화면 기록 파일(zip)은 도우미 프로그램이 저장한 <code>HUFS 시험 소명자료</code> 폴더에 있습니다.</div>
-            <div class="row wrap">
+            <div class="ev-act">
+              <button class="btn primary" id="evSubmitAll">소명 자료 제출</button>
               <button class="btn ghost sm" id="evDecline">제출하지 않음</button>
               <span class="muted" id="evMsg" role="status"></span>
             </div>
+            <div class="ev-row"><span class="ev-k">답안 타이핑 이력</span><span class="ev-s" id="evTypingState" role="status"></span></div>
+            <div class="ev-row"><span class="ev-k">화면 기록</span><span class="ev-s" id="evScreenState" role="status"></span></div>
+            <details class="ev-manual" id="evManual">
+              <summary>도우미 프로그램이 꺼져 있어 화면 기록을 보내지 못할 때: 파일 직접 고르기</summary>
+              <div class="ev-row">
+                <input type="file" id="evScreenFile" accept=".zip" aria-label="화면 기록 파일 고르기">
+                <button class="btn sm" id="evScreen">이 파일 제출</button>
+                <span class="muted small">파일은 도우미 프로그램이 저장한 <code>HUFS 시험 소명자료</code> 폴더에 있습니다.</span>
+              </div>
+            </details>
           </div>
         </div>
       </div>
@@ -362,27 +368,40 @@ function render() {
   renderEvidence();
 }
 
-/* ------------------------------------------------------------ 소명 자료 제출 (학생이 직접 고른 것만 올라감) */
+/* ------------------------------------------------------------ 소명 자료 제출 (학생이 [소명 자료 제출]을 눌러야만 올라감) */
 const fmtKB = n => (n >= 1048576 ? (n / 1048576).toFixed(1) + " MB" : Math.max(1, Math.round(n / 1024)) + " KB");
 const timeStr = ms => new Date(ms).toLocaleTimeString("ko-KR", { hour12: false });
 const typingKeyName = () => `hta-typing-${exam.id}-${me.sid}`;
 function hasTyping() { try { return !!localStorage.getItem(typingKeyName()); } catch (e) { return false; } }
 function b64Bytes(bytes) { let s = ""; const CH = 0x8000; for (let i = 0; i < bytes.length; i += CH) s += String.fromCharCode.apply(null, bytes.subarray(i, i + CH)); return btoa(s); }
 function b64Text(str) { return b64Bytes(new TextEncoder().encode(str)); }
-let evBusy = false;
+let evBusy = false, evPoll = null;
 function renderEvidence() {
   const ev = me && me.evidence;
   const show = !!(ev && ev.requested);
   $("#evidenceBox").hidden = !show;
   if (!show) return;
   $("#evReason").textContent = ev.reason ? `사유: ${ev.reason}` : "";
-  const sub = ev.submitted || {};
-  $("#evTypingState").textContent = sub.typing ? `제출됨 (${fmtKB(sub.typing.bytes)} · ${timeStr(sub.typing.at)})` : hasTyping() ? "내 컴퓨터에 기록 있음" : "이 브라우저에 기록이 없습니다";
-  $("#evTyping").disabled = evBusy || !hasTyping();
-  $("#evScreenState").textContent = sub.screen ? `제출됨 (${fmtKB(sub.screen.bytes)} · ${timeStr(sub.screen.at)})` : "";
-  $("#evScreen").disabled = evBusy;
-  $("#evDecline").disabled = evBusy;
+  const sub = ev.submitted || {}, agentOn = !!(me.agent && me.agent.online);
+  const state = (el, text, cls) => { el.textContent = text; el.className = "ev-s" + (cls ? " " + cls : ""); };
+  state($("#evTypingState"), sub.typing ? `제출됨 (${fmtKB(sub.typing.bytes)} · ${timeStr(sub.typing.at)})`
+    : hasTyping() ? "이 컴퓨터에 있음 — 제출하면 함께 올라갑니다" : "이 브라우저에 기록이 없습니다 (시험을 본 브라우저에서 제출하세요)",
+    sub.typing ? "done" : "");
+  const screenText = sub.screen ? [`제출됨 (${fmtKB(sub.screen.bytes)} · ${timeStr(sub.screen.at)})`, "done"]
+    : ev.screenError ? [`보내지 못했습니다 — ${ev.screenError}`, "bad"]
+    : ev.screenWanted ? (agentOn ? ["도우미 프로그램이 보내는 중…", ""] : ["도우미 프로그램이 꺼져 있습니다 — 다시 켜면 이어서 보냅니다", "bad"])
+    : [agentOn ? "제출하면 이 PC의 도우미 프로그램이 보냅니다" : "도우미 프로그램이 켜져 있어야 보낼 수 있습니다", agentOn ? "" : "bad"];
+  state($("#evScreenState"), screenText[0], screenText[1]);
+  const left = (!sub.typing && hasTyping()) || !sub.screen;        // 아직 낼 것이 남았나
+  const btn = $("#evSubmitAll");
+  btn.disabled = evBusy || !left || (!!ev.screenWanted && !ev.screenError);
+  btn.textContent = !left ? "모두 제출했습니다" : ev.screenWanted && !ev.screenError ? "제출하는 중…" : "소명 자료 제출";
+  $("#evScreen").disabled = evBusy || !!sub.screen;
+  $("#evDecline").disabled = evBusy || !left;
+  if ((ev.screenError || (ev.screenWanted && !agentOn)) && !sub.screen) $("#evManual").open = true;
   $("#evMsg").textContent = ev.declined ? "제출하지 않음을 선택했습니다. 원하면 다시 제출할 수 있습니다." : "";
+  // 도우미 프로그램이 보내는 동안에는 조금 더 자주 확인한다
+  if (ev.screenWanted && !sub.screen && !evPoll) evPoll = setTimeout(() => { evPoll = null; refresh(); }, 1500);
 }
 async function evSubmit(kind, filename, dataB64, meta) {
   evBusy = true; renderEvidence();
@@ -393,11 +412,21 @@ async function evSubmit(kind, filename, dataB64, meta) {
   } catch (e) { toast(e.error || "제출하지 못했습니다.", "danger"); }
   evBusy = false; renderEvidence();
 }
-$("#evTyping").onclick = () => {
-  let raw; try { raw = localStorage.getItem(typingKeyName()); } catch (e) {}
-  if (!raw) return toast("이 컴퓨터에 저장된 타이핑 이력이 없습니다.");
-  let n = 0; try { n = (JSON.parse(raw).events || []).length; } catch (e) {}
-  evSubmit("typing", `답안타이핑이력_${me.no}.json`, b64Text(raw), { events: n });
+// 버튼 하나로 한 번에: 타이핑 이력은 이 브라우저가 올리고, 화면 기록은 서버를 거쳐 이 PC의 도우미 프로그램이 보낸다
+$("#evSubmitAll").onclick = async () => {
+  evBusy = true; renderEvidence();
+  try {
+    const sub = (me.evidence && me.evidence.submitted) || {};
+    let raw; try { raw = localStorage.getItem(typingKeyName()); } catch (e) {}
+    if (!sub.typing && raw) {
+      let n = 0; try { n = (JSON.parse(raw).events || []).length; } catch (e) {}
+      const r = await api("/api/evidence/submit", { sid: me.sid, kind: "typing", filename: `답안타이핑이력_${me.no}.json`, dataB64: b64Text(raw), meta: { events: n } });
+      if (r.me) me = r.me;
+    }
+    if (!sub.screen) { const r = await api("/api/evidence/all", { sid: me.sid }); if (r.me) me = r.me; }
+    toast(sub.screen ? "제출했습니다." : "제출했습니다. 화면 기록은 도우미 프로그램이 이어서 보냅니다.", "ok", 5000);
+  } catch (e) { toast(e.error || "제출하지 못했습니다.", "danger"); }
+  evBusy = false; renderEvidence();
 };
 $("#evScreen").onclick = () => {
   const f = $("#evScreenFile").files[0];

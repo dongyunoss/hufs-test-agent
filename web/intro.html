@@ -822,9 +822,9 @@ footer nav a:hover, footer nav a:focus-visible { background-size: 100% 1.5px; }
     <div class="copy">
       <h2><span class="kicker">기록과 소명</span>기록은 감독관에게, 해명할 자료는 학생 손에</h2>
       <p class="like"><b>쉽게 말하면</b>차에 달린 블랙박스입니다. 영상은 학생에게 있고, 낼지는 학생이 정합니다.</p>
-      <p class="lead">시험이 끝나면 학생별 단서를 모은 감독 보고서가 나옵니다. 억울하게 의심받은 학생은 자기 PC에 남은 화면 기록과 답안 타이핑 이력을 골라 내서 해명(소명)할 수 있습니다.</p>
+      <p class="lead">시험이 끝나면 학생별 단서를 모은 감독 보고서가 나옵니다. 억울하게 의심받은 학생은 자기 PC에 남은 화면 기록과 답안 타이핑 이력을 버튼 하나로 내서 해명(소명)할 수 있습니다.</p>
       <ul class="points">
-        <li>감독관이 소명을 요청하면 학생이 직접 골라 제출합니다. 거부할 수도 있습니다.</li>
+        <li>감독관이 소명을 요청하면 학생이 [소명 자료 제출]을 한 번 눌러 타이핑 이력과 화면 기록을 함께 냅니다. 누르지 않으면 아무것도 올라가지 않고, 거부할 수도 있습니다.</li>
         <li>보고서는 인쇄하거나 PDF로 저장하고, 기록은 CSV로 내려받습니다.</li>
         <li>모든 표시는 감독관이 확인할 단서이며, 부정행위의 증거가 아닙니다.</li>
       </ul>
@@ -848,9 +848,9 @@ footer nav a:hover, footer nav a:focus-visible { background-size: 100% 1.5px; }
         <div class="ucard">
           <div class="ucard-h">소명 자료 제출 <small>학생 화면 · 사유: 화면 이탈 3회</small></div>
           <div class="ucard-b ev" id="evList">
-            <div class="ev-row"><span class="nm">답안 타이핑 이력</span><span class="st" aria-live="polite">이 브라우저에만 저장돼 있습니다</span><button class="ui-btn primary" type="button" data-done="제출됨 · 1 KB">제출</button></div>
-            <div class="ev-row"><span class="nm">화면 기록</span><span class="st" aria-live="polite">이 PC의 'HUFS 시험 소명자료' 폴더에 있습니다</span><button class="ui-btn primary" type="button" data-done="제출됨 · 66 KB">제출</button></div>
-            <div class="ev-row"><span class="st">제출하지 않아도 됩니다. 원치 않으면 거부할 수 있습니다.</span><button class="ui-btn" type="button" id="evReset" hidden>되돌리기</button></div>
+            <div class="ev-row"><span class="nm">답안 타이핑 이력</span><span class="st" id="evTyp" aria-live="polite">이 브라우저에만 저장돼 있습니다</span></div>
+            <div class="ev-row"><span class="nm">화면 기록</span><span class="st" id="evScr" aria-live="polite">이 PC에만 저장돼 있습니다 · 도우미 프로그램이 보냅니다</span></div>
+            <div class="ev-row"><span class="st">누르면 둘이 한 번에 올라갑니다. 누르지 않아도 됩니다.</span><button class="ui-btn primary" type="button" id="evAll">소명 자료 제출</button><button class="ui-btn" type="button" id="evReset" hidden>되돌리기</button></div>
           </div>
         </div>
       </div>
@@ -887,7 +887,7 @@ footer nav a:hover, footer nav a:focus-visible { background-size: 100% 1.5px; }
         </ul>
       </div>
     </div>
-    <p class="local">화면 기록과 답안 타이핑 이력은 학생 PC에만 남습니다. 학생이 소명을 위해 직접 제출할 때만 서버로 올라갑니다.</p>
+    <p class="local">화면 기록과 답안 타이핑 이력은 학생 PC에만 남습니다. 학생이 소명을 위해 [소명 자료 제출]을 누를 때만 서버로 올라갑니다.</p>
   </div>
 </section>
 
@@ -1157,18 +1157,24 @@ footer nav a:hover, footer nav a:focus-visible { background-size: 100% 1.5px; }
   $("#locReset").onclick = () => { loc.run += 1; loc.dev = null; loc.res = null; loc.shown = 0; $$("#locRoom .gl").forEach(g => g.remove()); $("#locHint").textContent = LOC_HINT; locRender(); seatEls[0].focus(); };
   locRender();
 
-  /* ---- 소명 자료 제출 체험 */
-  const evList = $("#evList");
-  evList.addEventListener("click", e => {
-    const b = e.target.closest("button[data-done]"); if (!b) return;
-    const row = b.closest(".ev-row");
-    $(".st", row).dataset.was = $(".st", row).dataset.was || $(".st", row).textContent;
-    $(".st", row).textContent = b.dataset.done + " · " + stamp().slice(0, 5);
-    b.disabled = true; b.textContent = "제출됨";
-    $("#evReset").hidden = false;
-  });
+  /* ---- 소명 자료 제출 체험: 버튼 하나 → 타이핑 이력은 브라우저가, 화면 기록은 도우미 프로그램이 이어서 보낸다 */
+  const evTyp = $("#evTyp"), evScr = $("#evScr"), evAll = $("#evAll");
+  const evWas = [evTyp.textContent, evScr.textContent];
+  let evTimer = 0;
+  evAll.onclick = () => {
+    evAll.disabled = true; evAll.textContent = "제출하는 중…";
+    evTyp.textContent = "제출됨 · 1 KB · " + stamp().slice(0, 5);
+    evScr.textContent = "도우미 프로그램이 보내는 중…";
+    evTimer = setTimeout(() => {
+      evScr.textContent = "제출됨 · 66 KB · " + stamp().slice(0, 5);
+      evAll.textContent = "모두 제출했습니다";
+      $("#evReset").hidden = false;
+    }, 1400);
+  };
   $("#evReset").onclick = () => {
-    $$(".ev-row", evList).forEach(row => { const st = $(".st", row), b = $("button[data-done]", row); if (b && st.dataset.was) { st.textContent = st.dataset.was; b.disabled = false; b.textContent = "제출"; } });
+    clearTimeout(evTimer);
+    evTyp.textContent = evWas[0]; evScr.textContent = evWas[1];
+    evAll.disabled = false; evAll.textContent = "소명 자료 제출";
     $("#evReset").hidden = true;
   };
 })();

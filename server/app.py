@@ -54,6 +54,7 @@ def safe_name(s: str) -> str:
 def ev_public(ev: dict) -> dict:
     """소명 자료 상태를 화면에 보여 줄 만큼만 추린다 (파일 내용·경로는 빼고)."""
     return {"requested": ev["requested"], "reason": ev["reason"], "declined": ev["declined"],
+            "screenWanted": bool(ev.get("screenWanted")), "screenError": ev.get("screenError", ""),
             "submitted": {k: {"at": v["at"], "bytes": v["bytes"], "filename": v["filename"]}
                           for k, v in ev["submitted"].items()}}
 
@@ -611,7 +612,8 @@ class App:
                   "bulkInputs": 0, "foregroundSwitches": 0,   # 안 친 답(붙여넣기), 시험 중 다른 창 전환
                   "nearDevice": 0,                            # 의심 기기가 이 자리 근처라고 기록된 횟수 (신호 세기 비교)
                   # 소명 자료: 감독관이 요청하면 학생이 '직접' 제출(거부 가능). 자동으로는 올라오지 않는다.
-                  "evidence": {"requested": None, "reason": "", "declined": False, "submitted": {}},
+                  "evidence": {"requested": None, "reason": "", "declined": False, "submitted": {},
+                               "screenWanted": None, "screenError": ""},   # 학생이 [소명 자료 제출]을 누름 → 도우미가 화면 기록을 보냄
                   "answers": {}, "answered": 0, "submitted": None, "score": None, "max": None, "events": []}
             self.students[sid] = st
             self.by_no[no] = sid
@@ -830,6 +832,9 @@ class App:
                 "examTitle": self.exam["title"], "examStatus": self.exam["status"],
                 "autoKill": in_exam, "commands": cmds, "rulesVersion": self.rules_version,
                 "evidenceRequested": bool(st and st["evidence"]["requested"] and not st["evidence"]["declined"]),
+                "evidenceUpload": (st["evidence"].get("screenWanted") if st and st["evidence"]["requested"]
+                                   and "screen" not in st["evidence"]["submitted"] and not st["evidence"]["declined"]
+                                   else None),
                 "interval": 2.0 if in_exam else 1.0}
         if scan:
             resp["scan"] = scan                         # 이 값으로 주소를 가려 의심 기기만 보내 달라고 한다
@@ -1160,8 +1165,46 @@ class App:
         if not st["evidence"]["requested"]:
             raise Refuse(400, "감독관의 소명 요청이 없습니다.")
         st["evidence"]["declined"] = True
+        st["evidence"]["screenWanted"] = None
         self.event("학생", "warn", st["label"], "소명 자료 제출을 거부함 (학생 선택)", st["sid"])
         self.dirty = True
+
+    def evidence_all(self, st: dict):
+        """학생이 [소명 자료 제출]을 한 번 누름: 화면 기록은 그 PC 의 도우미 프로그램이 보내게 한다
+        (타이핑 이력은 브라우저가 같은 때에 /api/evidence/submit 으로 올린다). 학생이 누르기 전에는 아무것도 보내지 않는다."""
+        ev = st["evidence"]
+        if not ev["requested"]:
+            raise Refuse(400, "감독관의 소명 요청이 없습니다.")
+        ev["declined"] = False
+        if "screen" not in ev["submitted"]:
+            ev["screenWanted"] = now_ms()
+            ev["screenError"] = ""
+            ag = self.agent_of(st)
+            online = bool(ag and now_ms() - ag["lastSeen"] < AGENT_ONLINE_MS)
+            self.event("학생", "info", st["label"], "소명 자료 제출을 누름 — 화면 기록은 도우미 프로그램이 보냅니다"
+                       + ("" if online else " (지금은 도우미 프로그램이 꺼져 있음)"), st["sid"])
+        self.dirty = True
+
+    def agent_evidence(self, aid: str, d: dict, data: bytes | None):
+        """도우미 프로그램이 학생 대신 화면 기록 zip 을 올린다. 그 학생이 [소명 자료 제출]을 누른 뒤에만 받는다."""
+        ag = self.agents.get(clip(aid, 64))
+        st = self.students.get((ag or {}).get("sid") or "")
+        if not ag or not st or st["agentId"] != ag["id"]:
+            raise Refuse(403, "이 도우미 프로그램과 이어진 학생이 없습니다.")
+        ev = st["evidence"]
+        want = d.get("want")
+        if not ev["requested"] or not ev.get("screenWanted") or want != ev["screenWanted"]:
+            raise Refuse(409, "학생이 제출을 누른 요청이 아닙니다.")
+        if d.get("error"):
+            ev["screenError"] = clip(d.get("error"), 200)
+            ev["screenWanted"] = None
+            self.event("학생", "warn", st["label"], "화면 기록을 보내지 못함: " + ev["screenError"], st["sid"])
+            self.dirty = True
+            return {"ok": True}
+        self.evidence_submit(st, "screen", clip(d.get("filename"), 120), data or b"",
+                             {"via": "도우미 프로그램", "frames": d.get("frames") if isinstance(d.get("frames"), int) else None})
+        ev["screenWanted"] = None
+        return {"ok": True}
 
     def evidence_submit(self, st: dict, kind: str, filename: str, data: bytes, meta: dict):
         if kind not in EVIDENCE_LABEL:
@@ -1432,11 +1475,38 @@ class Handler(SimpleHTTPRequestHandler):
             sys.stderr.write(f"[{hms()}] 소명 자료 업로드 오류: {type(e).__name__}: {e}\n")
             self.send_json({"error": "서버 오류가 났습니다."}, 500)
 
+    def agent_evidence_route(self):
+        """도우미 프로그램이 화면 기록 zip 을 올리는 경로 (학생이 [소명 자료 제출]을 누른 뒤에만). 본문이 클 수 있어 따로 읽는다."""
+        try:
+            APP.tick()
+            n = int(self.headers.get("Content-Length") or 0)
+            if n <= 0 or n > int(EVIDENCE_MAX_BYTES * 1.4) + 4096:
+                self.close_connection = True
+                return self.send_json({"error": "업로드 크기가 올바르지 않습니다."}, 413)
+            d = json.loads(self.rfile.read(n))
+            data = None
+            if not d.get("error"):
+                try:
+                    data = base64.b64decode((d.get("dataB64") or "").encode("ascii"))
+                except (ValueError, UnicodeEncodeError):
+                    return self.send_json({"error": "파일을 읽지 못했습니다."}, 400)
+            with APP.lock:
+                return self.send_json(APP.agent_evidence(str(d.get("agentId") or ""), d, data))
+        except Refuse as r:
+            self.send_json({"error": r.msg, **r.extra}, r.code)
+        except (json.JSONDecodeError, UnicodeDecodeError, KeyError, TypeError, ValueError):
+            self.send_json({"error": "요청을 처리하지 못했습니다."}, 400)
+        except Exception as e:  # noqa: BLE001
+            sys.stderr.write(f"[{hms()}] 도우미 소명 자료 업로드 오류: {type(e).__name__}: {e}\n")
+            self.send_json({"error": "서버 오류가 났습니다."}, 500)
+
     # ------------------------------------------ POST
     def do_POST(self):
         p = urlparse(self.path).path
         if p == "/api/evidence/submit":
             return self.evidence_submit_route()
+        if p == "/api/agent/evidence":
+            return self.agent_evidence_route()
         d = self.read_json()
         ip = self.ip()
 
@@ -1469,6 +1539,12 @@ class Handler(SimpleHTTPRequestHandler):
         if p == "/api/agent/kill":
             def f():
                 APP.agent_kill(APP.student(d.get("sid")), d.get("key", "*"))
+            return locked(f)
+        if p == "/api/evidence/all":                # 학생이 [소명 자료 제출]을 한 번 누름 → 화면 기록은 도우미가 보냄
+            def f():
+                st = APP.student(d.get("sid"))
+                APP.evidence_all(st)
+                return {"ok": True, "me": APP.me(st)}
             return locked(f)
         if p == "/api/evidence/decline":            # 학생이 소명 자료 제출을 거부
             return locked(lambda: APP.evidence_decline(APP.student(d.get("sid"))))
