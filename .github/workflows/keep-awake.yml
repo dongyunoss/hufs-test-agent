@@ -1,0 +1,29 @@
+# Render 무료 서버(https://hufs-test-agent.onrender.com)가 잠들지 않게 5분마다 상태를 확인한다.
+# 무료 서버는 15분 동안 요청이 없으면 잠들고, 잠들었다 깨면 진행 중이던 시험 상태가 처음으로 돌아간다.
+# 한 번 실행에 몇 초만 쓰고, 서버가 응답하지 않으면 실패로 남아 Actions 탭에서 바로 보인다.
+# 그만 깨우려면: GitHub 저장소 > Actions > 'Render 서버 깨워 두기' > ... > Disable workflow
+name: Render 서버 깨워 두기
+
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: 감독 서버 상태 확인 (잠들어 있으면 깨움)
+        run: |
+          url="https://hufs-test-agent.onrender.com/api/exam"
+          for i in 1 2 3; do
+            code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 90 "$url" || true)
+            if [ "$code" = "200" ]; then echo "응답 200 ($i번째 시도)"; exit 0; fi
+            echo "$i번째 시도: 응답 $code - 20초 뒤 다시"
+            sleep 20
+          done
+          echo "감독 서버가 응답하지 않습니다"
+          exit 1
