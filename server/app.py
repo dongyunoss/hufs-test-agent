@@ -39,6 +39,7 @@ import time
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, quote, urlparse
+import urllib.request
 
 EVIDENCE_MAX_BYTES = 100_000_000      # 소명 자료 한 개의 최대 크기(디코딩 후). 화면 기록 zip 포함
 EVIDENCE_LABEL = {"typing": "답안 타이핑 이력", "screen": "화면 기록"}
@@ -1378,6 +1379,28 @@ def background():
             sys.stderr.write(f"[{hms()}] 백그라운드 작업 오류: {e}\n")
 
 
+def keep_awake(url: str, every: float):
+    """무료 클라우드 서버가 잠들지 않게 자기 공개 주소를 주기적으로 연다.
+    Render 무료 서버는 15분 동안 '바깥에서 들어오는' 요청이 없으면 잠들고, 잠들었다 깨면 메모리에 있던
+    시험 상태가 사라진다. 공개 주소로 보낸 요청은 Render 앞단을 거쳐 다시 들어오므로 들어오는 요청으로 친다.
+    (서버가 이미 잠들어 있으면 이 스레드도 멈춰 있으므로, 깨어 있는 동안 계속 깨어 있게 하는 역할만 한다)"""
+    target = url.rstrip("/") + "/api/exam"
+    ok_before = None
+    while True:
+        time.sleep(every)
+        try:
+            req = urllib.request.Request(target, headers={"User-Agent": "HufsTestAgent-keep-awake"})
+            with urllib.request.urlopen(req, timeout=60) as r:
+                r.read()
+            if ok_before is not True:                   # 처음 성공할 때와 실패 뒤 다시 될 때만 기록
+                print(f"[{hms()}] 깨워 두기: {target} 응답 {r.status} ({every:g}초마다)", flush=True)
+            ok_before = True
+        except Exception as e:  # noqa: BLE001
+            sys.stderr.write(f"[{hms()}] 깨워 두기 요청 실패: {e}\n")
+            sys.stderr.flush()
+            ok_before = False
+
+
 APP: App
 
 
@@ -1399,6 +1422,9 @@ def main():
     ap.add_argument("--proctor-code", default="", help="다른 컴퓨터에서 감독관 화면을 열 때 쓰는 코드 (기본: 무작위 6자리)")
     ap.add_argument("--cloud", action="store_true",
                     help="클라우드 서버에 올릴 때: 감독관 코드 필수(12자 이상), 신호 탐지는 교실 노트북의 station.py 가 중계")
+    ap.add_argument("--keep-awake", default="", metavar="URL",
+                    help="무료 클라우드 서버가 잠들지 않게 이 공개 주소를 주기적으로 연다 (Render: --keep-awake=$RENDER_EXTERNAL_URL)")
+    ap.add_argument("--keep-awake-every", type=float, default=300.0, metavar="초", help="--keep-awake 간격 (기본 300초)")
     args = ap.parse_args()
     try:
         sys.stdout.reconfigure(errors="replace")
@@ -1415,6 +1441,9 @@ def main():
         code = args.proctor_code or f"{secrets.randbelow(900000) + 100000}"
     APP = App(Path(args.data), args.demo, args.host, args.port, code, args.cloud)
     threading.Thread(target=background, daemon=True).start()
+    wake = args.keep_awake.strip()
+    if wake.startswith(("http://", "https://")):
+        threading.Thread(target=keep_awake, args=(wake, max(10.0, args.keep_awake_every)), daemon=True).start()
     srv = Server((args.host, args.port), Handler)
     ip = "127.0.0.1" if args.host == "127.0.0.1" else lan_ip()
     print("=" * 64)
@@ -1436,6 +1465,8 @@ def main():
         if AGENT_EXE.is_file():
             print("                 (또는 학생 접속 주소에서 [프로그램 내려받기] → 받은 exe 실행)")
         print(f"   감독관 코드   {code}   (다른 컴퓨터에서 감독관 화면을 열 때만 필요)")
+    if wake.startswith(("http://", "https://")):
+        print(f"   깨워 두기     {wake} 를 {max(10.0, args.keep_awake_every):g}초마다 엶 (무료 서버가 잠들지 않게)")
     print(f"   기록 폴더     {APP.dir}")
     print("   끝내려면 Ctrl+C")
     print("=" * 64, flush=True)

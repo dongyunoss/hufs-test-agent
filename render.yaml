@@ -15,7 +15,9 @@ services:
       echo "bf0d7f90055d2c92955d3dfffd202ad02b3ae4ae450c8bf709ce1b0d35f03adf  agent/HUFS-Test-Agent.exe" | sha256sum -c -
     # 클라우드 모드: 감독관 화면은 어디서 열든 감독관 코드(HUFS_PROCTOR_KEY)가 필요하다.
     # --demo: 시연 노트북의 신호 중계가 '시연용 가짜 신호'를 보낼 때 자리 찾기 시연 값을 만들어 준다.
-    startCommand: python -u server/app.py --cloud --host 0.0.0.0 --port $PORT --demo
+    # --keep-awake: 무료 서버는 15분 동안 들어오는 요청이 없으면 잠들고 시험 상태가 사라지므로,
+    #   Render 가 넣어 주는 자기 공개 주소(RENDER_EXTERNAL_URL)를 5분마다 스스로 연다.
+    startCommand: python -u server/app.py --cloud --host 0.0.0.0 --port $PORT --demo --keep-awake=$RENDER_EXTERNAL_URL
     healthCheckPath: /api/exam
     envVars:
       - key: PYTHON_VERSION
