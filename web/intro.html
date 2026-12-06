@@ -96,9 +96,6 @@ h2 .kicker::before { content: ""; width: 4px; height: 17px; background: var(--si
 .eyebrow { font-size: 14px; font-weight: 700; color: var(--accent); margin-bottom: 18px; }
 .hero .lead { margin-top: 22px; }
 .hero .actions { margin-top: 30px; }
-.facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; margin-top: 40px; padding-top: 22px; border-top: 1px solid var(--line); }
-.facts dt { font-size: 1.7rem; line-height: 1.2; font-weight: 800; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
-.facts dd { margin-top: 4px; font-size: 14px; line-height: 1.5; color: var(--muted); }
 main > section.hero::before { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: .75;
   background: radial-gradient(#B4C8CB 1px, transparent 1.5px) 0 0 / 26px 26px;
   -webkit-mask-image: radial-gradient(ellipse 52% 72% at 76% 46%, #000 0, transparent 78%); mask-image: radial-gradient(ellipse 52% 72% at 76% 46%, #000 0, transparent 78%); }
@@ -429,7 +426,6 @@ footer nav a:hover, footer nav a:focus-visible { background-size: 100% 1.5px; }
   .hero .split { grid-template-columns: 1fr; gap: 36px; }
   main > section.hero { align-items: start; }
   .hero .lead { max-width: 40em; }
-  .facts { max-width: 760px; }
   .nav-links { gap: 18px; font-size: 14px; }
 }
 @media (max-width: 940px) {
@@ -463,9 +459,6 @@ footer nav a:hover, footer nav a:focus-visible { background-size: 100% 1.5px; }
   main > section { padding: calc(var(--nav-h) + 28px) 0 44px; }
   main > section.hero { padding: 26px 0 40px; }
   .actions .btn { flex: 1 1 100%; }
-  .facts { grid-template-columns: 1fr; gap: 12px; }
-  .facts > div { display: grid; grid-template-columns: 84px minmax(0, 1fr); gap: 12px; align-items: baseline; }
-  .facts dt { font-size: 1.4rem; } .facts dd { margin: 0; }
   .limits { grid-template-columns: 1fr; }
   .flow { grid-template-columns: 1fr; gap: 0; padding: 14px 16px; }
   .flow li { padding: 0 0 14px 24px; } .flow li:last-child { padding-bottom: 0; }
@@ -511,17 +504,12 @@ footer nav a:hover, footer nav a:focus-visible { background-size: 100% 1.5px; }
   <div class="wrap split">
     <div class="copy" data-enter>
       <p class="eyebrow">eClass 시험 감독 도구 · 2026 AI 캠퍼스 바이브코딩 경진대회 출품작</p>
-      <h1>AI 부정 사용을 <span class="hl">세&nbsp;경로</span>에서 감지합니다</h1>
-      <p class="lead">시험 중 생성형 AI를 부정하게 사용하는 경로는 다른 창 전환, 백그라운드 프로그램, AI 글라스 등 외부 기기의 세 가지입니다. HUFS Test Agent는 세 경로에서 발생한 상황을 감독관 화면 하나에 모아 기록합니다.</p>
+      <h1>시험 중 AI 부정행위를 <span class="hl">세&nbsp;곳</span>에서 찾아냅니다</h1>
+      <p class="lead">시험 중 AI를 몰래 쓰는 방법은 크게 세 가지입니다. 시험 화면을 벗어나 다른 창에서 AI를 쓰는 것, 컴퓨터에 AI 프로그램을 숨겨 두는 것, 카메라가 달린 AI 안경을 쓰는 것입니다. HUFS Test Agent는 화면·컴퓨터·교실 세 곳을 함께 살피고, 의심스러운 상황이 생기면 감독관 화면에 바로 알려 줍니다.</p>
       <div class="actions">
         <a class="btn" href="proctor.html">감독관 화면 열기</a>
         <a class="btn line" href="#story">기능 살펴보기</a>
       </div>
-      <dl class="facts">
-        <div><dt>약 2초</dt><dd>금지 프로그램이 켜진 뒤 꺼지기까지</dd></div>
-        <div><dt>12MB</dt><dd>설치 없이 실행하는 도우미 프로그램 파일 하나</dd></div>
-        <div><dt>82개</dt><dd>수험자 흐름 자동 점검에서 통과한 항목</dd></div>
-      </dl>
     </div>
 
     <div class="frame" data-enter-frame role="img" aria-label="감독관 화면: 자리별 현황 12자리 가운데 금지 프로그램, 잠김, 접속 끊김, 제출이 색으로 표시되고, 잠긴 자리에는 바로 푸는 잠금 해제 버튼이 있고, 어느 자리 근처인지까지 적힌 시험장 신호와 실시간 기록이 아래에 보입니다.">
