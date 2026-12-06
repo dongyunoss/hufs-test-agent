@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>HUFS Test Agent — 감독관이 못 보는 세 곳을 지켜보는 시험 감독 도구</title>
-<meta name="description" content="시험 중에 AI를 몰래 쓰는 세 가지 길(다른 창, 몰래 켠 프로그램, AI 글라스 같은 다른 기기)을 감독관 화면 하나에서 지켜보는 eClass 시험 감독 도구. 경진대회 출품작 프로토타입.">
+<title>HUFS Test Agent — 생성형 AI 부정 사용을 감지하고 기록하는 시험 감독 시스템</title>
+<meta name="description" content="온라인 시험 환경에서 생성형 AI의 부정 사용 경로(다른 창 전환, 백그라운드 프로그램, AI 글라스 등 외부 기기)를 감지하고 감독관 화면 하나에 기록하는 시험 감독 시스템. 경진대회 출품작 프로토타입.">
 <meta name="page-type" content="software">
 <meta name="site-kind" content="software">
 <meta name="theme-color" content="#F3F6F6">
 <meta property="og:type" content="website">
-<meta property="og:title" content="HUFS Test Agent — 감독관이 못 보는 세 곳을 지켜보는 시험 감독 도구">
-<meta property="og:description" content="화면 이탈 방지, 백그라운드 프로그램 차단, 블루투스·와이파이 신호 탐지를 감독관 화면 하나로.">
+<meta property="og:title" content="HUFS Test Agent — 생성형 AI 부정 사용을 감지하고 기록하는 시험 감독 시스템">
+<meta property="og:description" content="화면 이탈 잠금, 금지 프로그램 차단, 무선 기기 탐지 결과를 감독관 화면 하나에서 확인합니다.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7.5' fill='%23357d89'/%3E%3Cpath d='M8 5.2h9.4l3.6 3.6V25a1.6 1.6 0 0 1-1.6 1.6H8A1.6 1.6 0 0 1 6.4 25V6.8A1.6 1.6 0 0 1 8 5.2z' fill='%23fff'/%3E%3Cpath d='M17.4 5.2v3.6H21z' fill='%23bcdde2'/%3E%3Ccircle cx='10.4' cy='10.6' r='1.5' fill='none' stroke='%23357d89' stroke-width='1.2'/%3E%3Ccircle cx='10.4' cy='15.4' r='1.9' fill='%23357d89'/%3E%3Ccircle cx='10.4' cy='20.2' r='1.5' fill='none' stroke='%23357d89' stroke-width='1.2'/%3E%3Cpath d='M13.6 10.6h4.4M13.6 15.4h4.4M13.6 20.2h2.4' fill='none' stroke='%23357d89' stroke-width='1.8' stroke-linecap='round'/%3E%3Cg transform='translate(14.6 23.6) rotate(-45)'%3E%3Cpath d='M-1.2 0 4.4-3.8H16.2V3.8H4.4z' fill='%23357d89' stroke='%23357d89' stroke-linejoin='round'/%3E%3Crect x='10.8' y='-2.6' width='4.2' height='5.2' rx='1.2' fill='%23fff'/%3E%3Crect x='4.2' y='-2.6' width='7.8' height='5.2' fill='%23ffb547'/%3E%3Cpath d='M13.1-2.6v5.2' stroke='%23357d89' stroke-width='.9'/%3E%3Cpath d='M0 0 4.4-2.6v5.2z' fill='%23f6dcae' stroke='%23f6dcae' stroke-width='.4' stroke-linejoin='round'/%3E%3Cpath d='M0 0 1.76-1.04v2.08z' fill='%231d4f58'/%3E%3C/g%3E%3C/svg%3E">
 <style>
 /* HUFS Test Agent — 서비스 소개 페이지.
@@ -511,11 +511,11 @@ footer nav a:hover, footer nav a:focus-visible { background-size: 100% 1.5px; }
   <div class="wrap split">
     <div class="copy" data-enter>
       <p class="eyebrow">eClass 시험 감독 도구 · 2026 AI 캠퍼스 바이브코딩 경진대회 출품작</p>
-      <h1>감독관이 못&nbsp;보는 <span class="hl">세&nbsp;곳</span>을 지켜봅니다</h1>
-      <p class="lead">시험 중에 AI를 몰래 쓰는 길은 셋입니다. 다른 창, 몰래 켜 둔 프로그램, AI 글라스 같은 다른 기기. HUFS Test Agent는 이 세 곳에서 생긴 일을 감독관 화면 하나에 모아 보여 줍니다.</p>
+      <h1>AI 부정 사용을 <span class="hl">세&nbsp;경로</span>에서 감지합니다</h1>
+      <p class="lead">시험 중 생성형 AI를 부정하게 사용하는 경로는 다른 창 전환, 백그라운드 프로그램, AI 글라스 등 외부 기기의 세 가지입니다. HUFS Test Agent는 세 경로에서 발생한 상황을 감독관 화면 하나에 모아 기록합니다.</p>
       <div class="actions">
         <a class="btn" href="proctor.html">감독관 화면 열기</a>
-        <a class="btn line" href="#story">어떻게 막는지 보기</a>
+        <a class="btn line" href="#story">기능 살펴보기</a>
       </div>
       <dl class="facts">
         <div><dt>약 2초</dt><dd>금지 프로그램이 켜진 뒤 꺼지기까지</dd></div>
@@ -589,30 +589,30 @@ footer nav a:hover, footer nav a:focus-visible { background-size: 100% 1.5px; }
 <!-- ================================================================ 한눈에 보기: A 학생 이야기 -->
 <section id="story">
   <div class="wrap">
-    <h2><span class="kicker">한눈에 보기</span>A 학생이 시험 중에 AI를 쓰려고 하면</h2>
-    <p class="lead">세 가지 길을 차례로 시도해 봅니다. 길마다 막는 기능이 하나씩 있고, 결과는 모두 감독관 화면에 모입니다.</p>
-    <div class="lane-head" aria-hidden="true"><span>A 학생이 하는 일</span><span></span><span>막는 기능</span><span></span><span>감독관 화면에 뜨는 것</span></div>
+    <h2><span class="kicker">한눈에 보기</span>부정 사용 경로별 대응</h2>
+    <p class="lead">경로마다 대응하는 기능이 하나씩 있으며, 모든 결과는 감독관 화면에 모입니다.</p>
+    <div class="lane-head" aria-hidden="true"><span>부정 사용 시도</span><span></span><span>대응 기능</span><span></span><span>감독관 화면 표시</span></div>
     <ol class="lanes" id="lanes">
-      <li><a class="lane" href="#leave" aria-label="1. 탭을 바꿔 AI 사이트를 열면, 화면 이탈 방지가 문제를 가리고 시험 화면을 잠그며 감독관 화면에 잠김이 뜹니다. 자세히 보기">
-        <span class="try-do" aria-hidden="true"><span class="n">1</span><span><small>A 학생이</small><b>탭을 바꿔 AI 사이트를 엽니다</b></span></span>
+      <li><a class="lane" href="#leave" aria-label="1. 다른 탭에서 AI 사이트를 열면 화면 이탈 방지가 문제를 가리고 시험 화면을 잠그며, 감독관 화면에 잠김이 표시됩니다. 자세히 보기">
+        <span class="try-do" aria-hidden="true"><span class="n">1</span><span><small>다른 창</small><b>다른 탭에서 AI 사이트를 엽니다</b></span></span>
         <span class="wire" aria-hidden="true"></span>
-        <span class="guard" aria-hidden="true"><span class="gk">화면 이탈 방지</span><span class="gl">고개를 돌리면 저절로 덮이는 시험지처럼, 문제가 바로 가려지고 잠깁니다</span></span>
+        <span class="guard" aria-hidden="true"><span class="gk">화면 이탈 방지</span><span class="gl">시험 화면을 벗어나는 즉시 문제를 가리고 화면을 잠급니다</span></span>
         <span class="wire" aria-hidden="true"></span>
         <span class="ui res" aria-hidden="true"><span class="rk">감독관 화면</span>
           <span class="seat lock"><span class="sc">A-4</span><span class="ss">잠김</span><span class="nm">A 학생</span><span class="mt">화면 이탈 1회</span></span></span>
       </a></li>
-      <li><a class="lane" href="#block" aria-label="2. 몰래 켜 둔 AI 프로그램을 쓰면, 프로그램 차단이 바로 끄고 감독관 화면에 기록됩니다. 자세히 보기">
-        <span class="try-do" aria-hidden="true"><span class="n">2</span><span><small>그래서</small><b>몰래 켜 둔 AI 프로그램을 씁니다</b></span></span>
+      <li><a class="lane" href="#block" aria-label="2. 백그라운드에서 AI 프로그램을 사용하면 프로그램 차단이 즉시 종료하고 감독관 화면에 기록합니다. 자세히 보기">
+        <span class="try-do" aria-hidden="true"><span class="n">2</span><span><small>백그라운드 프로그램</small><b>AI 프로그램을 숨겨 실행합니다</b></span></span>
         <span class="wire" aria-hidden="true"></span>
-        <span class="guard" aria-hidden="true"><span class="gk">프로그램 차단</span><span class="gl">시험 전에는 가방 검사, 시험 중에 꺼낸 쪽지는 바로 압수합니다</span></span>
+        <span class="guard" aria-hidden="true"><span class="gk">프로그램 차단</span><span class="gl">시험 전에 금지 프로그램을 점검하고, 시험 중 실행되면 즉시 종료합니다</span></span>
         <span class="wire" aria-hidden="true"></span>
         <span class="ui res" aria-hidden="true"><span class="rk">감독관 화면</span>
           <span class="seat prog"><span class="sc">A-4</span><span class="ss">금지 프로그램</span><span class="nm">A 학생</span><span class="mt">ChatGPT 자동 종료</span></span></span>
       </a></li>
-      <li><a class="lane" href="#signal" aria-label="3. AI 글라스를 쓰면, 기기 탐지가 시험 중 새로 켜진 신호를 잡아 감독관에게 알리고, 학생 PC들이 잰 신호 세기로 어느 자리 근처인지 보여 줍니다. 자세히 보기">
-        <span class="try-do" aria-hidden="true"><span class="n">3</span><span><small>그래서</small><b>AI 글라스를 쓰고 들어옵니다</b></span></span>
+      <li><a class="lane" href="#signal" aria-label="3. AI 글라스를 착용하면 기기 탐지가 시험 중 새로 나타난 신호를 감독관에게 알리고, 학생 PC가 측정한 신호 세기로 가까운 자리를 표시합니다. 자세히 보기">
+        <span class="try-do" aria-hidden="true"><span class="n">3</span><span><small>외부 기기</small><b>AI 글라스를 착용하고 입실합니다</b></span></span>
         <span class="wire" aria-hidden="true"></span>
-        <span class="guard" aria-hidden="true"><span class="gk">기기 탐지</span><span class="gl">교실의 무선 신호를 듣는 귀가 시험 중 새로 켜진 기기를 알아챕니다</span></span>
+        <span class="guard" aria-hidden="true"><span class="gk">기기 탐지</span><span class="gl">시험장의 무선 신호를 수신해 시험 중 새로 나타난 기기를 감지합니다</span></span>
         <span class="wire" aria-hidden="true"></span>
         <span class="ui res" aria-hidden="true"><span class="rk">감독관 화면</span>
           <span class="sig-row"><span class="chip danger">AI 글라스 의심</span><span class="who">시험 중 새로 켜짐</span>
@@ -626,14 +626,14 @@ footer nav a:hover, footer nav a:focus-visible { background-size: 100% 1.5px; }
 <section id="leave">
   <div class="wrap split flip">
     <div class="copy">
-      <h2><span class="kicker">화면 이탈 방지</span>화면을 벗어나는 순간 문제를 가립니다</h2>
-      <p class="like"><b>쉽게 말하면</b>고개를 돌리면 저절로 덮이고, 감독관이 와야 다시 펼쳐지는 시험지입니다.</p>
-      <p class="lead">시험은 전체 화면으로 봅니다. 다른 탭이나 프로그램으로 가거나 전체 화면을 풀면 문제가 바로 가려지고 시험 화면이 잠깁니다. 감독관 화면에는 횟수와 시간이 뜹니다.</p>
+      <h2><span class="kicker">화면 이탈 방지</span>화면 이탈 즉시 문제를 가리고 잠급니다</h2>
+      <p class="like"><b>요약</b>화면을 벗어나면 즉시 잠기며, 감독관이 확인한 뒤에만 해제됩니다.</p>
+      <p class="lead">시험은 전체 화면에서 진행됩니다. 다른 탭이나 프로그램으로 전환하거나 전체 화면을 해제하면 즉시 문제가 가려지고 시험 화면이 잠깁니다. 이탈 횟수와 시간은 감독관 화면에 표시됩니다.</p>
       <ul class="points">
-        <li>봐주는 횟수는 없습니다. 한 번이라도 벗어나면 잠기고, 감독관이 확인하고 풀어야 이어집니다.</li>
-        <li>감독관은 자리별 현황의 잠긴 칸에서 [잠금 해제]를 바로 누릅니다. 풀리면 학생 화면에 '잠금이 풀렸습니다'가 떠서 학생도 바로 압니다.</li>
-        <li>벗어난 시간은 학생 화면이 아니라 서버가 잽니다.</li>
-        <li>붙여넣기는 막고, 타이핑 없이 한 번에 들어온 답은 따로 알립니다.</li>
+        <li>허용 횟수는 없습니다. 한 번이라도 벗어나면 잠기며, 감독관이 확인한 뒤 해제해야 시험을 이어 갈 수 있습니다.</li>
+        <li>감독관은 자리별 현황의 잠긴 칸에서 바로 [잠금 해제]를 누를 수 있으며, 해제되면 학생 화면에 '잠금이 풀렸습니다'가 표시됩니다.</li>
+        <li>이탈 시간은 학생 화면이 아닌 서버에서 측정합니다.</li>
+        <li>붙여넣기를 차단하고, 타이핑 없이 한 번에 입력된 답안은 별도로 알립니다.</li>
       </ul>
     </div>
 
@@ -673,7 +673,7 @@ footer nav a:hover, footer nav a:focus-visible { background-size: 100% 1.5px; }
         </div>
       </div>
       <div class="try">
-        <span>이 탭을 잠깐 떠났다가 돌아와 보세요. 실제 시험 화면처럼 바로 가려지고 잠깁니다.</span>
+        <span>이 탭을 잠시 벗어났다가 돌아오면, 실제 시험 화면과 같이 즉시 가려지고 잠깁니다.</span>
         <button type="button" id="lvTry">다른 창으로 가 보기</button>
       </div>
     </div>
@@ -684,15 +684,15 @@ footer nav a:hover, footer nav a:focus-visible { background-size: 100% 1.5px; }
 <section id="block">
   <div class="wrap split">
     <div class="copy">
-      <h2><span class="kicker">백그라운드 프로그램 차단</span>몰래 켜 둔 프로그램을 찾아서 끕니다</h2>
-      <p class="like"><b>쉽게 말하면</b>시험 전에는 가방 검사, 시험 중에 꺼낸 쪽지는 바로 압수입니다.</p>
-      <p class="lead">학생 PC에서 도우미 프로그램을 실행합니다. 시험 전에는 켜져 있는 금지 프로그램을 보여 주고, 시험 중에 새로 켜지면 바로 끄고 기록합니다.</p>
+      <h2><span class="kicker">백그라운드 프로그램 차단</span>금지 프로그램을 탐지해 자동으로 종료합니다</h2>
+      <p class="like"><b>요약</b>시험 전에는 점검하고, 시험 중에는 자동으로 종료합니다.</p>
+      <p class="lead">학생 PC에서 도우미 프로그램을 실행합니다. 시험 전에는 실행 중인 금지 프로그램을 안내하고, 시험 중 새로 실행되면 즉시 종료한 뒤 기록합니다.</p>
       <ul class="points">
-        <li>기본 목록은 20개 항목입니다. AI 프로그램, 원격 제어, 화면 녹화, 메신저.</li>
-        <li>파일 이름을 바꿔도 파일 속 원본 이름으로 알아봅니다.</li>
-        <li>브라우저 창 제목에 AI 사이트가 보이면 끄지 않고 알립니다.</li>
+        <li>기본 금지 목록은 AI 프로그램, 원격 제어, 화면 녹화, 메신저 등 20개 항목입니다.</li>
+        <li>실행 파일 이름을 바꾸어도 파일에 기록된 원본 이름으로 식별합니다.</li>
+        <li>브라우저 창 제목에 AI 사이트가 표시되면 종료하지 않고 감독관에게 알립니다.</li>
       </ul>
-      <div class="subfeat"><b>+ 기록 남기기</b>도우미는 시험 중 화면을 5초마다 찍어 이 PC에만 남깁니다. 서버로 보내지 않고, 감독관이 소명을 요청했을 때 학생이 [소명 자료 제출]을 누르면 답안 타이핑 이력과 함께 올라갑니다. <a href="#record">기록과 소명 보기</a></div>
+      <div class="subfeat"><b>+ 기록 남기기</b>도우미 프로그램은 시험 중 화면을 5초 간격으로 캡처해 해당 PC에만 저장합니다. 서버로 자동 전송하지 않으며, 감독관이 소명을 요청하고 학생이 [소명 자료 제출]을 누를 때 답안 타이핑 이력과 함께 제출됩니다. <a href="#record">기록과 소명 보기</a></div>
     </div>
 
     <div class="frame" id="blockDemo">
@@ -716,7 +716,7 @@ footer nav a:hover, footer nav a:focus-visible { background-size: 100% 1.5px; }
         <pre id="bkLog" tabindex="0" aria-label="도우미 프로그램 창에 찍힌 기록"></pre>
       </div>
       <div class="try">
-        <span id="bkHint">[종료]를 눌러 보세요. 도우미 프로그램이 끄고 기록합니다.</span>
+        <span id="bkHint">[종료]를 누르면 도우미 프로그램이 해당 프로그램을 종료하고 기록합니다.</span>
         <button type="button" id="bkReset" hidden>처음부터 다시 하기</button>
       </div>
     </div>
@@ -727,13 +727,13 @@ footer nav a:hover, footer nav a:focus-visible { background-size: 100% 1.5px; }
 <section id="signal">
   <div class="wrap split flip">
     <div class="copy">
-      <h2><span class="kicker">기기 탐지</span>AI 글라스와 휴대폰은 신호로 찾습니다</h2>
-      <p class="like"><b>쉽게 말하면</b>교실의 무선 신호를 듣는 귀입니다.</p>
-      <p class="lead">감독관 노트북이 시험장의 블루투스와 와이파이 신호를 듣습니다. 감독 서버를 인터넷에 올려 교실에 감독관 노트북이 없으면, 학생 PC의 도우미 프로그램들이 대신 듣고 의심 기기로 보이는 것만 보냅니다. AI 글라스는 신호에 실린 제조사 번호로, 무선 이어폰은 휴대폰을 찾는 연결 신호로, 핫스팟은 새로 생긴 와이파이 이름으로 알아봅니다.</p>
+      <h2><span class="kicker">기기 탐지</span>AI 글라스와 휴대폰을 무선 신호로 탐지합니다</h2>
+      <p class="like"><b>요약</b>시험장의 무선 신호를 수신해 새로 나타난 기기를 알립니다.</p>
+      <p class="lead">감독관 노트북이 시험장의 블루투스·와이파이 신호를 수신합니다. 감독 서버를 클라우드에 두어 교실에 감독관 노트북이 없는 경우에는 학생 PC의 도우미 프로그램이 대신 수신하고, 의심 기기로 판단되는 신호만 전송합니다. AI 글라스는 신호의 제조사 식별 번호로, 무선 이어폰은 연결 대기 신호로, 핫스팟은 새로 나타난 와이파이 이름으로 식별합니다.</p>
       <ul class="points">
-        <li>10초마다 한 번 듣습니다. 가까우면 2번, 멀면 6번 이어서 잡혀야 알리고, 스쳐 가는 신호는 버립니다.</li>
-        <li>시험 시작 때 있던 신호는 빼고, 그 뒤에 새로 켜진 기기부터 알립니다.</li>
-        <li>듣기만 합니다. 기기에 연결하거나 방해 전파를 쏘지 않습니다.</li>
+        <li>약 10초 간격으로 수신합니다. 가까운 신호는 2회, 먼 신호는 6회 연속 수신되어야 알리며, 일시적인 신호는 제외합니다.</li>
+        <li>시험 시작 시점의 신호는 기준선으로 제외하고, 이후 새로 나타난 기기만 알립니다.</li>
+        <li>신호를 수신만 하며, 기기에 연결하거나 전파를 방해하지 않습니다.</li>
       </ul>
     </div>
 
@@ -751,7 +751,7 @@ footer nav a:hover, footer nav a:focus-visible { background-size: 100% 1.5px; }
           </div>
         </div>
         <div class="try sg-try">
-          <span id="sgHint" aria-live="polite">시험 중에 기기를 켜 보세요. 실제로는 10초마다 듣고, 여기서는 빠르게 보여 줍니다.</span>
+          <span id="sgHint" aria-live="polite">아래 버튼으로 기기를 켜면 탐지 과정을 볼 수 있습니다. 실제로는 약 10초 간격으로 수신하며, 여기서는 빠르게 보여 줍니다.</span>
           <div class="sg-btns">
             <button type="button" data-dev="glasses">AI 글라스 켜기</button>
             <button type="button" data-dev="earbuds">무선 이어폰 꺼내기</button>
@@ -762,10 +762,10 @@ footer nav a:hover, footer nav a:focus-visible { background-size: 100% 1.5px; }
         </div>
       </div>
       <ol class="flow" tabindex="0" aria-label="신호를 거르는 순서">
-        <li><b>빈 교실에서 듣기</b><span>60초 동안 원래 있던 신호를 적어 둡니다</span></li>
-        <li><b>앉은 뒤 한 번 더</b><span>시험 시작 때 다시 적어 둡니다</span></li>
-        <li><b>계속 잡히는지 보기</b><span>잠깐 지나간 신호는 버립니다</span></li>
-        <li><b>감독관 알림</b><span>새로 켜진 것부터 알립니다</span></li>
+        <li><b>빈 교실 기준선</b><span>60초 동안 기존 신호를 기록합니다</span></li>
+        <li><b>착석 기준선</b><span>시험 시작 시 다시 기록합니다</span></li>
+        <li><b>지속 여부 확인</b><span>일시적인 신호는 제외합니다</span></li>
+        <li><b>감독관 알림</b><span>새로 나타난 기기를 알립니다</span></li>
       </ol>
     </div>
   </div>
@@ -775,13 +775,13 @@ footer nav a:hover, footer nav a:focus-visible { background-size: 100% 1.5px; }
 <section id="locate">
   <div class="wrap split">
     <div class="copy">
-      <h2><span class="kicker">자리 찾기</span>어느 자리 근처인지는 학생 PC들이 함께 찾습니다</h2>
-      <p class="like"><b>쉽게 말하면</b>교실 곳곳의 귀가 "여기서 제일 크게 들려요" 하고 손을 드는 것입니다.</p>
-      <p class="lead">감독관 노트북은 기기가 켜진 것은 알아도 어느 자리인지는 모릅니다. 그래서 시험 중인 학생 PC의 도우미 프로그램이 그 기기 하나의 신호 세기를 재서 보냅니다. 신호는 가까울수록 세니, 가장 세게 들은 PC의 자리가 기기에서 가장 가깝습니다.</p>
+      <h2><span class="kicker">자리 찾기</span>학생 PC의 신호 세기로 기기 위치를 추정합니다</h2>
+      <p class="like"><b>요약</b>신호를 가장 강하게 수신한 학생 PC의 자리를 표시합니다.</p>
+      <p class="lead">감독관 노트북만으로는 기기가 있다는 사실은 알 수 있어도 위치는 알 수 없습니다. 이에 시험 중인 학생 PC의 도우미 프로그램이 해당 기기의 신호 세기를 측정해 전송합니다. 신호는 가까울수록 강하므로, 가장 강하게 수신한 PC의 자리가 기기와 가장 가깝습니다.</p>
       <ul class="points">
-        <li>가장 센 자리가 다음 자리보다 6dB 이상 세면 '그 자리 근처', 차이가 작으면 두 자리를 함께 보여 줍니다.</li>
-        <li>학생 PC는 의심 기기로 보이는 것의 세기만 보냅니다. 기기 이름·와이파이 이름·실제 주소, 그 밖의 주변 기기 목록은 보내지 않습니다.</li>
-        <li>판정이 아니라 가 볼 자리를 알려 줍니다. 확인은 감독관이 자리에 가서 합니다.</li>
+        <li>가장 강한 자리가 다음 자리보다 6dB 이상 강하면 해당 자리 근처로, 차이가 작으면 두 자리를 함께 표시합니다.</li>
+        <li>학생 PC는 의심 기기의 신호 세기만 전송하며, 기기 이름·와이파이 이름·실제 주소와 그 밖의 주변 기기 목록은 전송하지 않습니다.</li>
+        <li>판정이 아닌 확인할 자리를 안내하며, 최종 확인은 감독관이 현장에서 합니다.</li>
       </ul>
     </div>
 
@@ -801,7 +801,7 @@ footer nav a:hover, footer nav a:focus-visible { background-size: 100% 1.5px; }
         </div>
       </div>
       <div class="try sg-try">
-        <span id="locHint" aria-live="polite">자리를 눌러 그 자리에서 AI 글라스를 켜 보세요. 학생 PC들이 세기를 재서 가장 가까운 자리를 찾습니다.</span>
+        <span id="locHint" aria-live="polite">자리를 누르면 그 자리에서 AI 글라스를 켠 상황을 보여 줍니다. 학생 PC가 측정한 신호 세기로 가장 가까운 자리를 찾습니다.</span>
         <div class="sg-btns">
           <button type="button" id="locMid">두 자리 사이(통로)에서 켜기</button>
           <button type="button" id="locReset" hidden>처음으로</button>
@@ -815,12 +815,12 @@ footer nav a:hover, footer nav a:focus-visible { background-size: 100% 1.5px; }
 <section id="record">
   <div class="wrap split flip">
     <div class="copy">
-      <h2><span class="kicker">기록과 소명</span>기록은 감독관에게, 해명할 자료는 학생 손에</h2>
-      <p class="like"><b>쉽게 말하면</b>차에 달린 블랙박스입니다. 영상은 학생에게 있고, 낼지는 학생이 정합니다.</p>
-      <p class="lead">시험이 끝나면 학생별 단서를 모은 감독 보고서가 나옵니다. 억울하게 의심받은 학생은 자기 PC에 남은 화면 기록(도우미 프로그램이 남김)과 답안 타이핑 이력을 버튼 하나로 내서 해명(소명)할 수 있습니다.</p>
+      <h2><span class="kicker">기록과 소명</span>감독 기록은 서버에, 소명 자료는 학생&nbsp;PC에 남깁니다</h2>
+      <p class="like"><b>요약</b>소명 자료는 학생 PC에 보관되며, 제출 여부는 학생이 결정합니다.</p>
+      <p class="lead">시험이 끝나면 학생별 단서를 정리한 감독 보고서가 생성됩니다. 부정행위를 의심받은 학생은 자신의 PC에 저장된 화면 기록(도우미 프로그램)과 답안 타이핑 이력을 한 번에 제출해 소명할 수 있습니다.</p>
       <ul class="points">
-        <li>감독관이 소명을 요청하면 학생이 [소명 자료 제출]을 한 번 눌러 타이핑 이력과 화면 기록을 함께 냅니다. 누르지 않으면 아무것도 올라가지 않고, 거부할 수도 있습니다.</li>
-        <li>보고서는 인쇄하거나 PDF로 저장하고, 기록은 CSV로 내려받습니다.</li>
+        <li>감독관이 소명을 요청하면 학생은 [소명 자료 제출] 한 번으로 타이핑 이력과 화면 기록을 함께 제출합니다. 제출하지 않으면 어떤 자료도 전송되지 않으며, 제출을 거부할 수도 있습니다.</li>
+        <li>보고서는 인쇄하거나 PDF로 저장할 수 있으며, 기록은 CSV로 내려받을 수 있습니다.</li>
         <li>모든 표시는 감독관이 확인할 단서이며, 부정행위의 증거가 아닙니다.</li>
       </ul>
     </div>
@@ -845,7 +845,7 @@ footer nav a:hover, footer nav a:focus-visible { background-size: 100% 1.5px; }
           <div class="ucard-b ev" id="evList">
             <div class="ev-row"><span class="nm">답안 타이핑 이력</span><span class="st" id="evTyp" aria-live="polite">이 브라우저에만 저장돼 있습니다</span></div>
             <div class="ev-row"><span class="nm">화면 기록</span><span class="st" id="evScr" aria-live="polite">이 PC에만 저장돼 있습니다 · 도우미 프로그램이 보냅니다</span></div>
-            <div class="ev-row"><span class="st">누르면 둘이 한 번에 올라갑니다. 누르지 않아도 됩니다.</span><button class="ui-btn primary" type="button" id="evAll">소명 자료 제출</button><button class="ui-btn" type="button" id="evReset" hidden>되돌리기</button></div>
+            <div class="ev-row"><span class="st">두 자료가 함께 제출됩니다. 제출은 선택 사항입니다.</span><button class="ui-btn primary" type="button" id="evAll">소명 자료 제출</button><button class="ui-btn" type="button" id="evReset" hidden>되돌리기</button></div>
           </div>
         </div>
       </div>
@@ -856,40 +856,40 @@ footer nav a:hover, footer nav a:focus-visible { background-size: 100% 1.5px; }
 <!-- ================================================================ 6. 하지 못하는 일 -->
 <section id="limits">
   <div class="wrap">
-    <h2><span class="kicker">한계</span>다 막을 수 있나요? <span class="dim">아직은 아닙니다.</span></h2>
+    <h2><span class="kicker">한계</span>알려진 한계</h2>
     <ul class="limits">
-      <li><h3>꺼진 무선은 보이지 않습니다</h3><p>블루투스를 끄고 LTE만 쓰는 휴대폰은 신호로 찾을 수 없습니다.</p></li>
-      <li><h3>자리는 '근처'까지만 압니다</h3><p>학생 PC들이 잰 신호 세기로 가장 가까운 자리를 보여 주지만, 옆자리와 헷갈릴 수 있습니다. 블루투스가 없는 PC는 비교에서 빠집니다. 마지막 확인은 감독관이 합니다.</p></li>
-      <li><h3>도우미 프로그램은 Windows 전용입니다</h3><p>다른 운영체제 학생이 있으면 시험 설정에서 도우미 필수를 꺼야 합니다.</p></li>
-      <li><h3>화면 밖은 막지 못합니다</h3><p>듀얼 모니터, 가상 머신, 휴대폰으로 화면을 찍는 일에는 사람의 감독이 필요합니다.</p></li>
+      <li><h3>무선을 끈 기기는 탐지할 수 없습니다</h3><p>블루투스를 끄고 LTE만 사용하는 휴대폰은 신호로 찾을 수 없습니다.</p></li>
+      <li><h3>위치는 '근처' 수준으로만 추정합니다</h3><p>학생 PC가 측정한 신호 세기로 가장 가까운 자리를 표시하지만, 옆자리와 혼동될 수 있습니다. 블루투스가 없는 PC는 비교에서 제외되며, 최종 확인은 감독관이 합니다.</p></li>
+      <li><h3>도우미 프로그램은 Windows 전용입니다</h3><p>다른 운영체제를 사용하는 학생이 있으면 시험 설정에서 '도우미 프로그램 필수'를 해제해야 합니다.</p></li>
+      <li><h3>화면 밖의 행위는 막지 못합니다</h3><p>듀얼 모니터, 가상 머신, 휴대폰을 이용한 화면 촬영에는 감독관의 확인이 필요합니다.</p></li>
     </ul>
-    <p class="statement" id="clue">그래서 이 도구는 감독관을 <mark>대신하지&nbsp;않고</mark>, 감독관이 <mark>볼&nbsp;곳을 알려&nbsp;줍니다</mark>.</p>
+    <p class="statement" id="clue">이 시스템은 감독관을 <mark>대체하지&nbsp;않으며</mark>, 감독관이 <mark>확인할&nbsp;곳을 알려&nbsp;줍니다</mark>.</p>
   </div>
 </section>
 
 <!-- ================================================================ 7. 시작하기 -->
 <section id="start" class="start">
   <div class="wrap">
-    <h2><span class="kicker">시작하기</span>시험 한 번을 여는 세 단계</h2>
+    <h2><span class="kicker">시작하기</span>세 단계로 시험을 준비합니다</h2>
     <ol class="steps">
       <li class="step">
-        <div class="txt"><h3>감독 서버를 켭니다</h3><p>감독관 노트북에서 run_server.bat을 실행하면 학생 접속 주소가 나옵니다.</p></div>
+        <div class="txt"><h3>감독 서버 실행</h3><p>감독관 노트북에서 run_server.bat을 실행하면 학생 접속 주소가 표시됩니다.</p></div>
         <div class="shot term" aria-hidden="true"><pre>HUFS Test Agent - 감독 서버
  감독관 화면  http://localhost:8780/proctor.html
  학생 접속    http://192.168.0.5:8780/</pre></div>
       </li>
       <li class="step">
-        <div class="txt"><h3>문항과 조건을 정합니다</h3><p>감독관 화면의 [문항 편집]과 [시험 설정]에서 문항, 시간, 금지 프로그램을 고릅니다.</p></div>
+        <div class="txt"><h3>문항과 조건 설정</h3><p>감독관 화면의 [문항 편집]과 [시험 설정]에서 문항, 시간, 금지 프로그램을 설정합니다.</p></div>
         <div class="shot ui" aria-hidden="true">
           <div style="display:flex;gap:6px;flex-wrap:wrap"><span class="ui-btn">문항 편집</span><span class="ui-btn">시험 설정</span><span class="ui-btn primary">시험 시작</span></div>
           <div><b>6</b>문항 · 총 <b>17</b>점 · 50분 · 화면 이탈 시 바로 잠금</div>
         </div>
       </li>
       <li class="step">
-        <div class="txt"><h3>학생이 도우미를 받아 실행합니다</h3><p>시험 사이트에서 받은 파일을 실행하면 점검이 시작되고, 감독관이 [시험 시작]을 누릅니다.</p></div>
+        <div class="txt"><h3>도우미 프로그램 실행</h3><p>학생이 시험 사이트에서 내려받은 파일을 실행하면 점검이 시작되고, 감독관이 [시험 시작]을 누릅니다.</p></div>
         <div class="shot ui" aria-hidden="true">
           <div class="file"><i></i><span class="nm">HUFS-Test-Agent_192.168.0.5_8780.exe</span></div>
-          <div>받은 파일 이름에 접속 주소가 들어 있어 주소를 넣지 않습니다.</div>
+          <div>파일 이름에 접속 주소가 포함되어 있어 별도로 입력하지 않습니다.</div>
         </div>
       </li>
     </ol>
@@ -1002,7 +1002,7 @@ footer nav a:hover, footer nav a:focus-visible { background-size: 100% 1.5px; }
     const left = $$("li:not(.dead)", bkList).length;
     $("#bkCard").className = "ck " + (left ? "bad" : "ok");
     $("#bkLine").textContent = left ? `금지 프로그램 ${left}개가 켜져 있습니다. 모두 꺼야 시험을 시작할 수 있습니다.` : "금지 프로그램이 없습니다. 시험을 시작할 수 있습니다.";
-    $("#bkHint").textContent = left ? "[종료]를 눌러 보세요. 도우미 프로그램이 끄고 기록합니다." : "시험 중에 다시 켜면 도우미 프로그램이 스스로 끕니다.";
+    $("#bkHint").textContent = left ? "[종료]를 누르면 도우미 프로그램이 해당 프로그램을 종료하고 기록합니다." : "시험 중 다시 실행하면 도우미 프로그램이 자동으로 종료합니다.";
     $("#bkReset").hidden = left > 0;
   }
   bkList.addEventListener("click", e => {
