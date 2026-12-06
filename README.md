@@ -15,7 +15,8 @@
   <a href="#기능">기능</a> ·
   <a href="#받는-것과-받지-않는-것">받는 것과 받지 않는 것</a> ·
   <a href="#한계">한계</a> ·
-  <a href="https://github.com/dongyunoss/hufs-test-agent/releases/latest">도우미 프로그램 받기</a>
+  <a href="https://github.com/dongyunoss/hufs-test-agent/releases/latest">도우미 프로그램 받기</a> ·
+  <a href="https://dongyunoss.github.io/hufs-test-agent/">서비스 소개 페이지</a>
 </p>
 
 > 2026 AI 캠퍼스 바이브코딩 경진대회 출품작입니다. 프로토타입이며 한국외국어대학교 e-Class 공식 서비스가 아닙니다.
@@ -69,6 +70,8 @@ flowchart LR
     <td>서비스 소개 페이지 <code>/intro.html</code> — 기능마다 직접 눌러 보는 체험이 있습니다</td>
   </tr>
 </table>
+
+서비스 소개 페이지는 [GitHub Pages](https://dongyunoss.github.io/hufs-test-agent/)에서도 볼 수 있습니다 (`web/intro.html` 을 바꾸면 [`.github/workflows/pages.yml`](.github/workflows/pages.yml)이 다시 올림).
 
 화면은 학생과 교수에게 익숙하도록 e-Class와 비슷하게 맞췄습니다. 한국외대 공식 로고·이미지는 쓰지 않았습니다.
 디자인 기록은 [docs/design.md](docs/design.md)에 있습니다.
