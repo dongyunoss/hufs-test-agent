@@ -369,19 +369,6 @@ h2 .dim { color: var(--muted); }
 .ev-row .nm { font-weight: bold; color: var(--ui-strong); }
 .ev-row .st { flex: 1; min-width: 0; color: #707070; }
 
-/* ------------------------------------------------------------ 어두운 띠: 받는 것 / 받지 않는 것 */
-.dark { background: var(--dark); color: var(--on-dark); }
-.dark .lead { color: var(--on-dark-muted); }
-.two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0; margin-top: 36px; border-top: 1px solid #2A4950; }
-.two > div { padding: 26px 40px 4px 0; }
-.two > div + div { padding-left: 40px; padding-right: 0; border-left: 1px solid #2A4950; }
-.two h3 { font-size: 15px; font-weight: 700; color: var(--accent-on-dark); margin-bottom: 14px; }
-.two li { position: relative; padding: 11px 0 11px 30px; border-bottom: 1px solid #1F3C42; font-size: 1.05rem; line-height: 1.5; }
-.two li:last-child { border-bottom: 0; }
-.two li::before { content: ""; position: absolute; left: 2px; top: 1.05em; width: 14px; height: 8px; border: solid var(--accent-on-dark); border-width: 0 0 2.5px 2.5px; transform: rotate(-45deg); transform-origin: left top; }
-.two .no li::before { width: 14px; height: 0; border-width: 0 0 2.5px 0; border-color: #FF9A8F; transform: none; top: .95em; }
-.local { margin-top: 30px; padding: 16px 20px; border: 1px solid #2A4950; border-radius: var(--r); background: var(--dark-2); color: var(--on-dark); font-size: 16px; line-height: 1.6; max-width: 46em; }
-
 /* ------------------------------------------------------------ 하지 못하는 일 */
 .limits { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 40px; margin-top: 28px; border-top: 2px solid var(--ink); }
 .limits li { padding: 22px 0 22px; border-bottom: 1px solid var(--line); }
@@ -479,7 +466,6 @@ footer nav a:hover, footer nav a:focus-visible { background-size: 100% 1.5px; }
   .facts { grid-template-columns: 1fr; gap: 12px; }
   .facts > div { display: grid; grid-template-columns: 84px minmax(0, 1fr); gap: 12px; align-items: baseline; }
   .facts dt { font-size: 1.4rem; } .facts dd { margin: 0; }
-  .two { grid-template-columns: 1fr; } .two > div { padding: 22px 0 4px; } .two > div + div { padding-left: 0; border-left: 0; border-top: 1px solid #2A4950; }
   .limits { grid-template-columns: 1fr; }
   .flow { grid-template-columns: 1fr; gap: 0; padding: 14px 16px; }
   .flow li { padding: 0 0 14px 24px; } .flow li:last-child { padding-bottom: 0; }
@@ -864,39 +850,6 @@ footer nav a:hover, footer nav a:focus-visible { background-size: 100% 1.5px; }
         </div>
       </div>
     </div>
-  </div>
-</section>
-
-<!-- ================================================================ 5. 받는 것 / 받지 않는 것 -->
-<section id="privacy" class="dark">
-  <div class="wrap">
-    <h2><span class="kicker">개인 정보</span>감시 프로그램 아닌가요? <span class="dim">아닙니다.</span></h2>
-    <p class="lead">시험 감독에 필요한 만큼만 받고, 카메라와 마이크는 쓰지 않습니다. 학생도 입장하기 전에 응시 안내에서 감독관에게 기록되는 것과 가지 않는 것을 확인합니다.</p>
-    <div class="two">
-      <div>
-        <h3>감독 서버가 받는 것</h3>
-        <ul>
-          <li>학번·이름·자리, 답안과 제출 시각</li>
-          <li>시험 화면을 벗어난 횟수와 시간, 붙여넣기 시도</li>
-          <li>금지 목록에 걸린 프로그램의 이름과 창 제목</li>
-          <li>시험 중 시험 화면 대신 앞에 둔 창의 이름과 제목</li>
-          <li>시험장 주변 기기의 블루투스·와이파이 신호</li>
-          <li>학생 PC 주변의 의심 기기(AI 글라스·무선 이어폰·핫스팟으로 보이는 것)의 종류와 신호 세기</li>
-        </ul>
-      </div>
-      <div class="no">
-        <h3>받지 않는 것</h3>
-        <ul>
-          <li>키보드 입력</li>
-          <li>화면과 웹캠 영상</li>
-          <li>켜져 있는 다른 프로그램의 목록</li>
-          <li>파일과 통신 내용</li>
-          <li>학생 PC 주변 기기·와이파이의 이름과 실제 주소, 의심 기기가 아닌 기기의 목록</li>
-          <li>비밀번호. 묻지 않습니다</li>
-        </ul>
-      </div>
-    </div>
-    <p class="local">화면 기록과 답안 타이핑 이력은 학생 PC에만 남습니다. 학생이 소명을 위해 [소명 자료 제출]을 누를 때만 서버로 올라갑니다.</p>
   </div>
 </section>
 
