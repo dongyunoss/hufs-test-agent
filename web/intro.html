@@ -164,6 +164,7 @@ main > section.hero::before { content: ""; position: absolute; inset: 0; pointer
 .seat.away { --hd: #b45400; --hd-ink: #fff; --sc-ink: #fff; --edge: #b45400; }
 .seat.prog { --hd: #c83a3c; --hd-ink: #fff; --sc-ink: #fff; --edge: #c83a3c; }
 .seat.lock { --hd: #8e2a2c; --hd-ink: #fff; --sc-ink: #fff; --edge: #8e2a2c; }
+.seat .ub { grid-area: dv; align-self: end; margin: 2px 6px 6px; padding: 1px 0; border-radius: 3px; background: var(--site); color: #fff; font-size: 10px; font-weight: bold; line-height: 1.6; text-align: center; white-space: nowrap; }   /* 감독관 화면처럼 잠긴 칸에서 바로 풀기 */
 .seat.off { --hd: #767676; --hd-ink: #fff; --sc-ink: #fff; --edge: #9a9a9a; background: #f6f6f6; } .seat.off .nm { color: #666; }
 .seat.done { --hd: #eef6f7; --hd-ink: #2c6e79; --sc-ink: #2c6e79; --edge: #b9d8dd; }
 .seat.att, .seat.near, .lseat.near { --edge: var(--danger); box-shadow: 0 0 0 1px var(--danger); }
@@ -222,6 +223,8 @@ main > section.hero::before { content: ""; position: absolute; inset: 0; pointer
 .ex-cover .bang { width: 40px; height: 40px; margin: 0 auto 8px; border-radius: 50%; display: grid; place-items: center; background: var(--danger-bg); border: 1px solid #f0bcbc; color: var(--danger); font: bold 20px/1 var(--ui-font); }
 .ex-cover .t { font-size: 17px; font-weight: bold; color: var(--ui-strong); letter-spacing: -.5px; }
 .ex-cover .d { margin-top: 3px; }
+.ex-cover .box.ok { border-top-color: var(--site); }
+.ex-cover .box.ok .bang { background: #eef6f7; border-color: #b9d8dd; color: var(--site); }
 .meter { display: flex; justify-content: center; gap: 4px; margin: 12px 0 6px; }
 .meter i { width: 30px; height: 5px; background: #e6e6e6; } .meter i.on { background: var(--danger); }
 .ex-cover .cnt { margin-bottom: 12px; } .ex-cover .cnt b { color: var(--danger); }
@@ -345,6 +348,10 @@ h2 .dim { color: var(--muted); }
 @keyframes hit { 0%, 40% { box-shadow: 0 0 0 0 rgba(60, 135, 148, 0); } 47% { box-shadow: 0 0 0 6px rgba(60, 135, 148, .24); } 70%, 100% { box-shadow: 0 0 0 0 rgba(60, 135, 148, 0); } }
 .like { display: flex; align-items: baseline; flex-wrap: wrap; gap: 6px 10px; margin: -4px 0 16px; font-size: 1.06rem; line-height: 1.5; font-weight: 700; }
 .like b { flex: none; padding: 1px 10px; border-radius: 99px; background: var(--accent-soft); color: var(--accent-deep); font-size: 13px; font-weight: 800; }
+/* 한 기능 아래에 딸린 기능 (도우미 프로그램의 '기록 남기기') */
+.subfeat { margin-top: 22px; padding: 14px 18px 15px; border-left: 3px solid var(--site); border-radius: 0 10px 10px 0; background: var(--accent-soft); font-size: 15.5px; line-height: 1.6; }
+.subfeat b { display: block; margin-bottom: 3px; color: var(--accent-deep); font-size: 15px; font-weight: 800; }
+.subfeat a { color: var(--accent-deep); font-weight: 700; text-underline-offset: 3px; }
 .statement { margin-top: 40px; max-width: 30em; font-size: clamp(1.45rem, 1.5vw + .95rem, 2.25rem); line-height: 1.4; font-weight: 800; letter-spacing: -.03em; text-wrap: balance; }
 .statement mark { color: inherit; padding: 0 .06em; background: linear-gradient(transparent 60%, #BFE0E5 60% 94%, transparent 94%) 0 0 / 0 100% no-repeat;
   transition: background-size .9s cubic-bezier(.2, .7, .2, 1); }
@@ -527,11 +534,11 @@ footer nav a:hover, footer nav a:focus-visible { background-size: 100% 1.5px; }
       <dl class="facts">
         <div><dt>약 2초</dt><dd>금지 프로그램이 켜진 뒤 꺼지기까지</dd></div>
         <div><dt>12MB</dt><dd>설치 없이 실행하는 도우미 프로그램 파일 하나</dd></div>
-        <div><dt>81개</dt><dd>수험자 흐름 자동 점검에서 통과한 항목</dd></div>
+        <div><dt>82개</dt><dd>수험자 흐름 자동 점검에서 통과한 항목</dd></div>
       </dl>
     </div>
 
-    <div class="frame" data-enter-frame role="img" aria-label="감독관 화면: 자리별 현황 12자리 가운데 금지 프로그램, 잠김, 접속 끊김, 제출이 색으로 표시되고, 어느 자리 근처인지까지 적힌 시험장 신호와 실시간 기록이 아래에 보입니다.">
+    <div class="frame" data-enter-frame role="img" aria-label="감독관 화면: 자리별 현황 12자리 가운데 금지 프로그램, 잠김, 접속 끊김, 제출이 색으로 표시되고, 잠긴 자리에는 바로 푸는 잠금 해제 버튼이 있고, 어느 자리 근처인지까지 적힌 시험장 신호와 실시간 기록이 아래에 보입니다.">
       <div class="frame-bar" aria-hidden="true"><i></i><i></i><i></i><span>localhost:8780/proctor.html</span></div>
       <div class="ui" aria-hidden="true">
         <div class="p-top">
@@ -551,8 +558,8 @@ footer nav a:hover, footer nav a:focus-visible { background-size: 100% 1.5px; }
                 <div class="seat ok"><div class="sc">A-1</div><div class="ss">시험 중</div><div class="nm">김시연</div><div class="mt">답 4/6</div></div>
                 <div class="seat ok"><div class="sc">A-2</div><div class="ss">시험 중</div><div class="nm">이도윤</div><div class="mt">답 5/6</div></div>
                 <div class="seat prog"><div class="sc">A-3</div><div class="ss">금지 프로그램</div><div class="nm">박서준</div><div class="mt">ChatGPT 실행 중</div></div>
-                <div class="seat lock"><div class="sc">A-4</div><div class="ss">잠김</div><div class="nm">최하린</div><div class="mt">화면 밖 12초</div></div>
-                <div class="seat lock"><div class="sc">A-5</div><div class="ss">잠김</div><div class="nm">정우진</div><div class="mt">이탈 2회</div></div>
+                <div class="seat lock"><div class="sc">A-4</div><div class="ss">잠김</div><div class="nm">최하린</div><div class="mt">화면 밖 12초</div><div class="ub">잠금 해제</div></div>
+                <div class="seat lock"><div class="sc">A-5</div><div class="ss">잠김</div><div class="nm">정우진</div><div class="mt">이탈 2회</div><div class="ub">잠금 해제</div></div>
                 <div class="seat ok"><div class="sc">A-6</div><div class="ss">시험 중</div><div class="nm">강지호</div><div class="mt">답 3/6</div></div>
                 <div class="seat ok"><div class="sc">B-1</div><div class="ss">시험 중</div><div class="nm">윤서아</div><div class="mt">답 4/6</div></div>
                 <div class="seat off"><div class="sc">B-2</div><div class="ss">접속 끊김</div><div class="nm">임준서</div><div class="mt">답 2/6</div></div>
@@ -638,6 +645,7 @@ footer nav a:hover, footer nav a:focus-visible { background-size: 100% 1.5px; }
       <p class="lead">시험은 전체 화면으로 봅니다. 다른 탭이나 프로그램으로 가거나 전체 화면을 풀면 문제가 바로 가려지고 시험 화면이 잠깁니다. 감독관 화면에는 횟수와 시간이 뜹니다.</p>
       <ul class="points">
         <li>봐주는 횟수는 없습니다. 한 번이라도 벗어나면 잠기고, 감독관이 확인하고 풀어야 이어집니다.</li>
+        <li>감독관은 자리별 현황의 잠긴 칸에서 [잠금 해제]를 바로 누릅니다. 풀리면 학생 화면에 '잠금이 풀렸습니다'가 떠서 학생도 바로 압니다.</li>
         <li>벗어난 시간은 학생 화면이 아니라 서버가 잽니다.</li>
         <li>붙여넣기는 막고, 타이핑 없이 한 번에 들어온 답은 따로 알립니다.</li>
       </ul>
@@ -698,6 +706,7 @@ footer nav a:hover, footer nav a:focus-visible { background-size: 100% 1.5px; }
         <li>파일 이름을 바꿔도 파일 속 원본 이름으로 알아봅니다.</li>
         <li>브라우저 창 제목에 AI 사이트가 보이면 끄지 않고 알립니다.</li>
       </ul>
+      <div class="subfeat"><b>+ 기록 남기기</b>도우미는 시험 중 화면을 5초마다 찍어 이 PC에만 남깁니다. 서버로 보내지 않고, 감독관이 소명을 요청했을 때 학생이 [소명 자료 제출]을 누르면 답안 타이핑 이력과 함께 올라갑니다. <a href="#record">기록과 소명 보기</a></div>
     </div>
 
     <div class="frame" id="blockDemo">
@@ -822,7 +831,7 @@ footer nav a:hover, footer nav a:focus-visible { background-size: 100% 1.5px; }
     <div class="copy">
       <h2><span class="kicker">기록과 소명</span>기록은 감독관에게, 해명할 자료는 학생 손에</h2>
       <p class="like"><b>쉽게 말하면</b>차에 달린 블랙박스입니다. 영상은 학생에게 있고, 낼지는 학생이 정합니다.</p>
-      <p class="lead">시험이 끝나면 학생별 단서를 모은 감독 보고서가 나옵니다. 억울하게 의심받은 학생은 자기 PC에 남은 화면 기록과 답안 타이핑 이력을 버튼 하나로 내서 해명(소명)할 수 있습니다.</p>
+      <p class="lead">시험이 끝나면 학생별 단서를 모은 감독 보고서가 나옵니다. 억울하게 의심받은 학생은 자기 PC에 남은 화면 기록(도우미 프로그램이 남김)과 답안 타이핑 이력을 버튼 하나로 내서 해명(소명)할 수 있습니다.</p>
       <ul class="points">
         <li>감독관이 소명을 요청하면 학생이 [소명 자료 제출]을 한 번 눌러 타이핑 이력과 화면 기록을 함께 냅니다. 누르지 않으면 아무것도 올라가지 않고, 거부할 수도 있습니다.</li>
         <li>보고서는 인쇄하거나 PDF로 저장하고, 기록은 CSV로 내려받습니다.</li>
@@ -984,21 +993,39 @@ footer nav a:hover, footer nav a:focus-visible { background-size: 100% 1.5px; }
   addEventListener("keydown", e => { if (e.key === "Escape") setMenu(false); });
 
   /* ---- 화면 이탈 체험: 이 탭을 실제로 떠나면(또는 버튼을 누르면) 시험 화면처럼 가린다 */
-  // 실제와 같이 봐주는 횟수 없이, 벗어나는 순간 잠긴다. [감독관이 잠금 해제 (체험)]으로 다시 연다
-  const lv = { n: 0, why: "", covered: false, seen: false };
+  // 실제와 같이 봐주는 횟수 없이, 벗어나는 순간 잠긴다. [감독관이 잠금 해제 (체험)]으로 다시 열면
+  // 실제 시험 화면처럼 '잠금이 풀렸습니다'를 잠깐 보여 준다 (실제는 2.5초, 여기서는 읽을 수 있게 4초)
+  const LV_OK_MS = 4000;
+  const lv = { n: 0, why: "", covered: false, ok: false, okTimer: 0, seen: false };
   const lvBody = $("#lvBody"), lvCover = $("#lvCover");
   function lvRender() {
     $("#lvChip").textContent = `화면 이탈 ${lv.n}회`;
     $("#lvChip").className = "chip" + (lv.n ? " danger" : "");
-    lvCover.hidden = !lv.covered;
-    lvBody.classList.toggle("covered", lv.covered);
-    lvBody.inert = lv.covered;
-    $("#lvText").textContent = `시험 화면을 벗어났습니다 (${lv.why} · ${lv.n}회째). 감독관이 확인하고 풀어 주면 계속할 수 있습니다.`;
-    $("#lvTry").disabled = lv.covered;
+    const shown = lv.covered || lv.ok;
+    lvCover.hidden = !shown;
+    lvBody.classList.toggle("covered", shown);
+    lvBody.inert = shown;
+    $(".box", lvCover).classList.toggle("ok", lv.ok);
+    $(".bang", lvCover).textContent = lv.ok ? "✓" : "!";
+    $("#lvTitle").textContent = lv.ok ? "잠금이 풀렸습니다" : "시험 화면이 잠겼습니다";
+    $("#lvText").textContent = lv.ok ? "감독관이 확인하고 시험 화면 잠금을 풀었습니다. 이어서 시험을 보세요."
+      : `시험 화면을 벗어났습니다 (${lv.why} · ${lv.n}회째). 감독관이 확인하고 풀어 주면 계속할 수 있습니다.`;
+    $("#lvBack").textContent = lv.ok ? "이어서 시험 보기" : "감독관이 잠금 해제 (체험)";
+    $("#lvTry").disabled = shown;
   }
-  function lvLeave(why) { if (lv.covered) return; lv.n += 1; lv.why = why; lv.covered = true; lvRender(); }
+  function lvOkEnd() {
+    clearTimeout(lv.okTimer);
+    const had = lvCover.contains(document.activeElement);
+    lv.ok = false; lvRender();
+    if (had) $("#q5").focus({ preventScroll: true });
+  }
+  function lvLeave(why) { if (lv.covered) return; clearTimeout(lv.okTimer); lv.ok = false; lv.n += 1; lv.why = why; lv.covered = true; lvRender(); }
   $("#lvTry").onclick = () => lvLeave("다른 창으로 이동");
-  $("#lvBack").onclick = () => { lv.covered = false; lvRender(); };
+  $("#lvBack").onclick = () => {
+    if (lv.ok) return lvOkEnd();
+    lv.covered = false; lv.ok = true; lvRender();
+    lv.okTimer = setTimeout(lvOkEnd, LV_OK_MS);
+  };
   // 실제 이탈은 이 체험 화면이 눈에 보일 때만 센다 (다른 곳을 읽다가 탭을 바꾼 것은 세지 않는다)
   if ("IntersectionObserver" in window) new IntersectionObserver(es => { lv.seen = es[0].intersectionRatio > .4; }, { threshold: [0, .4, 1] }).observe($("#leaveDemo"));
   const realLeave = () => { if (lv.seen) lvLeave("다른 탭으로 이동"); };
@@ -1010,7 +1037,9 @@ footer nav a:hover, footer nav a:focus-visible { background-size: 100% 1.5px; }
   const bkList = $("#bkList"), bkLog = $("#bkLog");
   const esc = s => s.replace(/[&<>]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
   const bkSay = (text, cls) => { bkLog.insertAdjacentHTML("beforeend", (bkLog.textContent ? "\n" : "") + `[${stamp()}] ` + (cls ? `<span class="${cls}">${esc(text)}</span>` : esc(text))); bkLog.scrollTop = bkLog.scrollHeight; };
+  let bkTimer = 0;
   function bkStart() {
+    clearTimeout(bkTimer);
     bkLog.textContent = "";
     $$("li", bkList).forEach(li => { li.classList.remove("dead"); const b = $("button", li); b.disabled = false; b.textContent = "종료"; });
     bkSay("감독 서버 연결됨 - 시험: 자료구조 기말고사");
@@ -1030,7 +1059,13 @@ footer nav a:hover, footer nav a:focus-visible { background-size: 100% 1.5px; }
     const li = b.closest("li");
     li.classList.add("dead"); b.disabled = true; b.textContent = "종료됨";
     bkSay(`종료: ${li.dataset.name} (${li.dataset.exe})`);
-    if (!$$("li:not(.dead)", bkList).length) bkSay("금지 프로그램 없음", "g");
+    if (!$$("li:not(.dead)", bkList).length) {
+      bkSay("금지 프로그램 없음", "g");
+      bkTimer = setTimeout(() => {
+        bkSay("시험 시작 - 금지 프로그램이 켜지면 자동으로 종료합니다");
+        bkSay("화면 기록 시작 — 이 PC에만 저장됩니다 (5초 간격, 소명용)", "g");
+      }, 1100);
+    }
     bkState();
   });
   $("#bkReset").onclick = () => { bkStart(); $("button", bkList).focus(); };

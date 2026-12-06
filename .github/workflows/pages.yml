@@ -1,6 +1,6 @@
 # 서비스 소개 페이지(web/intro.html)를 GitHub Pages 에 올린다 → https://dongyunoss.github.io/hufs-test-agent/
 # 소개 페이지는 파일 하나로 혼자 동작하므로 Render 서버가 잠들거나 멈춰도 늘 열린다.
-# 페이지 안의 '감독관 화면' 링크(proctor.html)만 Render 에 올린 감독 서버 주소로 바꿔 올린다 (저장소의 원본은 그대로).
+# 페이지 안의 제품 화면 링크(감독관 화면·시험 응시·감독 보고서·도우미 받기)를 Render 에 올린 감독 서버 주소로 바꿔 올린다 (저장소의 원본은 그대로).
 name: 서비스 소개 페이지 (GitHub Pages)
 
 on:
@@ -26,13 +26,18 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
-      - name: 소개 페이지 만들기 (감독관 화면 링크 → Render 감독 서버)
+      - name: 소개 페이지 만들기 (제품 화면 링크 → Render 감독 서버)
         run: |
           mkdir -p _site
-          sed 's#href="proctor.html"#href="https://hufs-test-agent.onrender.com/proctor.html"#g' web/intro.html > _site/index.html
-          n=$(grep -o 'href="https://hufs-test-agent.onrender.com/proctor.html"' _site/index.html | wc -l)
+          R=https://hufs-test-agent.onrender.com
+          sed -e "s#href=\"proctor.html\"#href=\"$R/proctor.html\"#g" \
+              -e "s#href=\"index.html\"#href=\"$R/\"#g" \
+              -e "s#href=\"report.html\"#href=\"$R/report.html\"#g" \
+              -e "s#href=\"/download/agent\"#href=\"$R/download/agent\"#g" \
+              web/intro.html > _site/index.html
+          n=$(grep -o "href=\"$R/[^\"]*\"" _site/index.html | wc -l)
           echo "바꾼 링크 ${n}개"
-          if grep -q 'href="proctor.html"' _site/index.html; then echo "안 바뀐 링크가 있습니다"; exit 1; fi
+          if grep -E -q 'href="(proctor\.html|index\.html|report\.html|/download/agent)"' _site/index.html; then echo "안 바뀐 링크가 있습니다"; exit 1; fi
           touch _site/.nojekyll
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
